@@ -1,0 +1,34 @@
+$ flutter analyze
+Analyzing flutter-todo-storage-testing-task...                  
+No issues found! (ran in 1.0s)
+
+$ flutter test
+00:00 +0: loading test/smoke_test.dart
+00:00 +0: шаблон запускается до заполнения TODO
+00:00 +1: All tests passed!
+
+$ flutter test test/student_checks.dart test/behavior_check.dart
+00:00 +0: loading test/student_checks.dart
+00:00 +0: test/student_checks.dart: новый репозиторий восстанавливает задачи по порядку
+00:00 +1: test/student_checks.dart: первый запуск, готовый JSON и повреждённые данные
+00:00 +2: test/student_checks.dart: сбой записи не затирает ранее сохранённую задачу
+00:00 +3: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:00 +4: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:00 +5: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:00 +6: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:00 +7: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:00 +8: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:00 +9: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:01 +10: test/student_checks.dart: показывает загрузку, восстанавливает и добавляет задачу
+00:01 +11: test/behavior_check.dart: первый запуск показывает пустой список
+00:01 +12: test/behavior_check.dart: форма добавляет задачу и сохраняет её с новым id
+00:01 +13: test/behavior_check.dart: отмена оставляет список, подтверждение удаляет по id
+00:01 +14: test/behavior_check.dart: ошибка чтения блокирует добавление и даёт повторить
+00:02 +15: test/behavior_check.dart: сбой записи оставляет прежний список и снимает блокировку
+00:02 +16: test/behavior_check.dart: список меняется только после завершения записи
+00:02 +17: test/behavior_check.dart: можно закрыть экран до завершения чтения
+00:02 +18: test/behavior_check.dart: можно закрыть экран до завершения записи (сбой: false)
+00:02 +19: test/behavior_check.dart: можно закрыть экран до завершения записи (сбой: true)
+00:02 +20: test/behavior_check.dart: длинная задача, форма и диалог помещаются в 320×600
+00:02 +21: test/behavior_check.dart: (tearDownAll)
+00:02 +21: All tests passed!
