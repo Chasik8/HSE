@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+
+import 'order_model.dart';
+
+/// Тот же экран ПОСЛЕ правки.
+class OrderAfter extends StatefulWidget {
+  const OrderAfter({super.key});
+
+  @override
+  State<OrderAfter> createState() => _OrderAfterState();
+}
+
+class _OrderAfterState extends State<OrderAfter> {
+  int count = 1;
+  bool favorite = false;
+  bool done = false;
+
+  /// Сообщает диктору о результате действия, которое не двигает фокус.
+  void _announce(String message) {
+    SemanticsService.sendAnnouncement(
+        View.of(context), message, TextDirection.ltr);
+  }
+
+  void _setCount(int value) {
+    setState(() => count = value);
+    _announce('Количество: $count, итого ${rub(unitPrice * count)}');
+  }
+
+  void _submit() {
+    setState(() => done = true);
+    final message = 'Заказ оформлен: $productName, $count шт., '
+        '${rub(unitPrice * count)}';
+    _announce(message);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ваш заказ')),
+      // Прокрутка и отсутствие фиксированных высот: при крупном шрифте
+      // экран растёт вниз, а не обрезается.
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Картинка декоративная: название товара есть рядом текстом.
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(Icons.local_cafe,
+                            size: 40, color: scheme.onSecondaryContainer),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      // Название, описание и цена читаются одной фразой.
+                      child: MergeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(productName, style: text.titleMedium),
+                            Text(productDetails,
+                                style: text.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant)),
+                            Text('${rub(unitPrice)} за порцию',
+                                style: text.bodyMedium),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      // Переключатель: диктор скажет название и состояние.
+                      isSelected: favorite,
+                      tooltip: favorite
+                          ? 'Убрать из избранного'
+                          : 'Добавить в избранное',
+                      icon: const Icon(Icons.favorite_border),
+                      selectedIcon: const Icon(Icons.favorite),
+                      color: scheme.error,
+                      onPressed: () => setState(() => favorite = !favorite),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                IconButton.outlined(
+                  tooltip: 'Убрать одну порцию',
+                  icon: const Icon(Icons.remove),
+                  onPressed: count > 1 ? () => _setCount(count - 1) : null,
+                ),
+                Semantics(
+                  label: 'Количество: $count',
+                  excludeSemantics: true,
+                  child: Text('$count', style: text.titleLarge),
+                ),
+                IconButton.outlined(
+                  tooltip: 'Добавить порцию',
+                  icon: const Icon(Icons.add),
+                  onPressed: () => _setCount(count + 1),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const TextField(
+              decoration: InputDecoration(
+                labelText: 'Промокод',
+                helperText: 'Необязательно. Формат: 4 буквы, дефис, 4 цифры',
+                helperMaxLines: 3,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 24),
+            MergeSemantics(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text('Итого', style: text.titleMedium),
+                  Text(rub(unitPrice * count),
+                      style: text.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48)),
+              onPressed: _submit,
+              icon: Icon(done ? Icons.check : Icons.shopping_bag_outlined),
+              label: Text(done ? 'Заказ оформлен' : 'Оформить заказ'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
