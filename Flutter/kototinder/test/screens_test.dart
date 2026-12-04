@@ -1,0 +1,183 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kototinder/state/breeds_controller.dart';
+import 'package:kototinder/state/duel_controller.dart';
+import 'package:kototinder/state/swipe_controller.dart';
+import 'package:kototinder/ui/app.dart';
+
+import 'fakes.dart';
+
+/// В тестах сеть недоступна, поэтому фото всегда уходят в заглушку (A8).
+Future<SwipeController> pumpApp(
+  WidgetTester tester,
+  ScriptedServer server, {
+  Size size = const Size(400, 800),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final api = server.api();
+  final store = MemoryStore();
+  final swipe = SwipeController(api, store);
+  await tester.pumpWidget(
+    KototinderApp(
+      swipe: swipe,
+      duel: DuelController(api, store),
+      breeds: BreedsController(api),
+    ),
+  );
+  await tester.runAsync(swipe.start);
+  await settle(tester);
+  return swipe;
+}
+
+/// Фото в тестах грузятся бесконечно, поэтому крутим кадры с шагом, без pumpAndSettle.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Убираем дерево, чтобы бесконечные индикаторы загрузки не мешали завершению теста.
+Future<void> finish(WidgetTester tester) => tester.pumpWidget(const SizedBox());
+
+String breedOnCard(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('cat_breed_name'))).data!;
+
+String counterText(WidgetTester tester) => tester
+    .widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('like_counter')),
+        matching: find.byType(Text),
+      ),
+    )
+    .data!;
+
+void main() {
+  final cats = [for (var i = 0; i < 6; i++) catJson('c$i', breed: 'Breed$i')];
+
+  testWidgets('кнопки и свайп: один лайк на действие даже при двойном тапе', (
+    tester,
+  ) async {
+    await pumpApp(tester, ScriptedServer()..reply(cats));
+    expect(breedOnCard(tester), 'Breed0');
+
+    final like = find.byKey(const ValueKey('like_button'));
+    await tester.tap(like);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(like, warnIfMissed: false);
+    await settle(tester);
+    expect(counterText(tester), '1');
+    expect(breedOnCard(tester), 'Breed1');
+
+    await tester.tap(find.byKey(const ValueKey('dislike_button')));
+    await settle(tester);
+    expect(counterText(tester), '1');
+    expect(breedOnCard(tester), 'Breed2');
+
+    await tester.drag(
+      find.byKey(const ValueKey('cat_card')),
+      const Offset(300, 0),
+    );
+    await settle(tester);
+    expect(counterText(tester), '2');
+    expect(breedOnCard(tester), 'Breed3');
+
+    await tester.drag(
+      find.byKey(const ValueKey('cat_card')),
+      const Offset(-300, 0),
+    );
+    await settle(tester);
+    expect(counterText(tester), '2');
+    expect(breedOnCard(tester), 'Breed4');
+
+    // Короткий жест не считается действием, карточка возвращается.
+    await tester.drag(
+      find.byKey(const ValueKey('cat_card')),
+      const Offset(30, 0),
+    );
+    await settle(tester);
+    expect(breedOnCard(tester), 'Breed4');
+    await finish(tester);
+  });
+
+  testWidgets('детали показывают того же кота, Back ничего не сбрасывает', (
+    tester,
+  ) async {
+    await pumpApp(tester, ScriptedServer()..reply(cats));
+    await tester.tap(find.byKey(const ValueKey('like_button')));
+    await settle(tester);
+
+    await tester.tap(find.byKey(const ValueKey('cat_card')));
+    await settle(tester);
+    expect(find.text('Breed1 description'), findsOneWidget);
+    expect(find.text('Calm'), findsOneWidget);
+    expect(find.text('12-15 лет'), findsOneWidget);
+
+    await tester.pageBack();
+    await settle(tester);
+    expect(breedOnCard(tester), 'Breed1');
+    expect(counterText(tester), '1');
+    await finish(tester);
+  });
+
+  testWidgets('ошибка при запуске: сообщение и повтор', (tester) async {
+    final server = ScriptedServer()
+      ..fail(const SocketException('offline'))
+      ..reply(cats);
+    await pumpApp(tester, server);
+    expect(
+      find.text('Нет подключения к интернету. Проверьте сеть.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('retry_button')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await settle(tester);
+    expect(breedOnCard(tester), 'Breed0');
+    await finish(tester);
+  });
+
+  testWidgets('вкладка пород и детали породы', (tester) async {
+    final server = ScriptedServer()
+      ..reply(cats)
+      ..reply([
+        {
+          'id': 'sib',
+          'name': 'Siberian',
+          'origin': 'Russia',
+          'description': 'Fluffy',
+          'energy_level': 5,
+        },
+      ]);
+    await pumpApp(tester, server);
+
+    await tester.tap(find.byKey(const ValueKey('breeds_tab')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await settle(tester);
+    await tester.tap(find.text('Siberian'));
+    await settle(tester);
+    expect(find.text('Fluffy'), findsOneWidget);
+    expect(find.text('Russia'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Энергия: 5 из 5',
+      ),
+      findsOneWidget,
+    );
+    await finish(tester);
+  });
+
+  testWidgets('кот без породы и узкий экран 320 dp', (tester) async {
+    await pumpApp(
+      tester,
+      ScriptedServer()..reply([catJson('nobreed')]),
+      size: const Size(320, 568),
+    );
+    expect(breedOnCard(tester), 'Порода неизвестна');
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+}
