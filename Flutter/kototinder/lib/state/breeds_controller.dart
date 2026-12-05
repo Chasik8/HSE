@@ -18,6 +18,14 @@ class BreedsController extends ChangeNotifier {
   bool get isLoading => _loading;
   CatApiException? get error => _error;
 
+  /// Полная порода из каталога: в ответе /images/search нет веса и роста.
+  Breed? byId(String id) {
+    for (final breed in _breeds) {
+      if (breed.id == id) return breed;
+    }
+    return null;
+  }
+
   /// Вызывается при открытии вкладки, повторно ничего не грузит.
   void ensureLoaded() {
     if (_breeds.isEmpty && !_loading && _error == null) load();

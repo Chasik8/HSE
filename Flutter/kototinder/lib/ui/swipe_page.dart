@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/cat.dart';
+import '../state/breeds_controller.dart';
 import '../state/swipe_controller.dart';
 import 'app.dart';
 import 'cat_details_page.dart';
@@ -11,9 +12,10 @@ import 'widgets/cat_photo.dart';
 import 'widgets/status_views.dart';
 
 class SwipePage extends StatefulWidget {
-  const SwipePage({super.key, required this.controller});
+  const SwipePage({super.key, required this.controller, required this.catalog});
 
   final SwipeController controller;
+  final BreedsController catalog;
 
   @override
   State<SwipePage> createState() => _SwipePageState();
@@ -86,9 +88,12 @@ class _SwipePageState extends State<SwipePage>
   }
 
   void _openDetails(Cat cat) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => CatDetailsPage(cat: cat)));
+    widget.catalog.ensureLoaded();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CatDetailsPage(cat: cat, catalog: widget.catalog),
+      ),
+    );
   }
 
   @override

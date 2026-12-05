@@ -38,7 +38,7 @@ class _HomePageState extends State<HomePage> {
       body: IndexedStack(
         index: _tab,
         children: [
-          SwipePage(controller: widget.swipe),
+          SwipePage(controller: widget.swipe, catalog: widget.breeds),
           DuelPage(controller: widget.duel),
           BreedsPage(controller: widget.breeds),
         ],

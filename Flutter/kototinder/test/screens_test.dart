@@ -106,15 +106,28 @@ void main() {
   testWidgets('детали показывают того же кота, Back ничего не сбрасывает', (
     tester,
   ) async {
-    await pumpApp(tester, ScriptedServer()..reply(cats));
+    final server = ScriptedServer()
+      ..reply(cats)
+      ..reply([
+        {
+          'id': 'breed1',
+          'name': 'Breed1',
+          'description': 'Breed1 description',
+          'temperament': 'Calm',
+          'height': {'metric': '25 - 30'},
+        },
+      ]);
+    await pumpApp(tester, server);
     await tester.tap(find.byKey(const ValueKey('like_button')));
     await settle(tester);
 
     await tester.tap(find.byKey(const ValueKey('cat_card')));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await settle(tester);
     expect(find.text('Breed1 description'), findsOneWidget);
     expect(find.text('Calm'), findsOneWidget);
-    expect(find.text('12-15 лет'), findsOneWidget);
+    // Рост есть только в каталоге пород, значит детали дополнены оттуда.
+    expect(find.text('25-30 см'), findsOneWidget);
 
     await tester.pageBack();
     await settle(tester);

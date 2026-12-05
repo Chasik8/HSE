@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../models/cat.dart';
+import '../state/breeds_controller.dart';
 import 'widgets/breed_facts.dart';
 import 'widgets/cat_photo.dart';
 
 /// Тот же объект Cat, что на карточке, поэтому фото и порода совпадают.
+/// Если каталог пород загружен, описание берётся оттуда: там есть вес и рост.
 class CatDetailsPage extends StatelessWidget {
-  const CatDetailsPage({super.key, required this.cat});
+  const CatDetailsPage({super.key, required this.cat, required this.catalog});
 
   final Cat cat;
+  final BreedsController catalog;
 
   @override
   Widget build(BuildContext context) {
-    final breed = cat.breed;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(breed?.name ?? 'Котик')),
+      appBar: AppBar(title: Text(cat.breed?.name ?? 'Котик')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -30,16 +32,19 @@ class CatDetailsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          if (breed == null)
-            Text(
-              'Порода неизвестна: сервер не прислал о ней данных.',
-              style: theme.textTheme.bodyLarge,
-            )
-          else ...[
-            Text(breed.name, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            BreedFacts(breed: breed),
-          ],
+          ListenableBuilder(
+            listenable: catalog,
+            builder: (context, _) {
+              final short = cat.breed;
+              if (short == null) {
+                return Text(
+                  'Порода неизвестна: сервер не прислал о ней данных.',
+                  style: theme.textTheme.bodyLarge,
+                );
+              }
+              return BreedFacts(breed: catalog.byId(short.id) ?? short);
+            },
+          ),
         ],
       ),
     );
