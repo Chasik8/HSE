@@ -1,6 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
-/// Фото из сети целиком, без обрезки. Пустые поля закрывает затемнённая копия того же фото.
+/// Фото из сети целиком, без обрезки, поверх размытой копии самого себя.
 /// До первого кадра непрозрачная заглушка, при ошибке кнопка повтора.
 class CatPhoto extends StatefulWidget {
   const CatPhoto({super.key, required this.url});
@@ -35,15 +37,20 @@ class _CatPhotoState extends State<CatPhoto> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Та же картинка на весь кадр под затемнением закрывает поля вокруг фото.
-        Image(
-          image: _image,
-          key: ValueKey('background $_attempt'),
-          fit: BoxFit.cover,
-          color: Colors.black.withValues(alpha: 0.45),
-          colorBlendMode: BlendMode.srcATop,
-          // Фон декоративный: ошибку показывает основное фото поверх.
-          errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+        // Поля вокруг фото закрывает размытая копия той же картинки (тот же провайдер,
+        // поэтому второй загрузки нет).
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Image(
+            image: _image,
+            key: ValueKey('background $_attempt'),
+            fit: BoxFit.cover,
+            color: Colors.black.withValues(alpha: 0.25),
+            colorBlendMode: BlendMode.srcATop,
+            // Фон декоративный: ошибку показывает основное фото поверх.
+            errorBuilder: (context, error, stackTrace) =>
+                const SizedBox.shrink(),
+          ),
         ),
         Image(
           image: _image,
