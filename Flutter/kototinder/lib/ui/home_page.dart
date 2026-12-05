@@ -39,7 +39,7 @@ class _HomePageState extends State<HomePage> {
         index: _tab,
         children: [
           SwipePage(controller: widget.swipe, catalog: widget.breeds),
-          DuelPage(controller: widget.duel),
+          DuelPage(controller: widget.duel, active: _tab == 1),
           BreedsPage(controller: widget.breeds),
         ],
       ),

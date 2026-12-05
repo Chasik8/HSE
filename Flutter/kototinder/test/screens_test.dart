@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kototinder/models/rated_cat.dart';
 import 'package:kototinder/state/breeds_controller.dart';
 import 'package:kototinder/state/duel_controller.dart';
 import 'package:kototinder/state/swipe_controller.dart';
@@ -209,4 +210,54 @@ void main() {
     expect(counterText(tester), '1');
     await finish(tester);
   });
+
+  testWidgets('подбор кота не открывается поверх другой вкладки', (
+    tester,
+  ) async {
+    final server = ScriptedServer()
+      ..reply(cats)
+      ..reply([for (var i = 0; i < 10; i++) catJson('d$i', breed: 'D$i')])
+      ..reply([for (var i = 10; i < 20; i++) catJson('d$i', breed: 'D$i')]);
+    final api = server.api();
+    final duel = DuelController(api, MemoryStore());
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final swipe = SwipeController(api, MemoryStore());
+    await tester.pumpWidget(
+      KototinderApp(swipe: swipe, duel: duel, breeds: BreedsController(api)),
+    );
+    await tester.runAsync(swipe.start);
+    await tester.tap(find.text('Дуэль'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await settle(tester);
+
+    // Чемпион побеждает, пока до подбора не останется одна победа.
+    final champion = duel.pair!.$1;
+    for (var round = 0; round < 15; round++) {
+      if (champion.wins == 2 && _has(duel, champion)) break;
+      duel.choose(_has(duel, champion) ? champion : duel.pair!.$1);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    }
+    expect(champion.wins, 2);
+    expect(_has(duel, champion), isTrue);
+    await settle(tester);
+
+    // Переходим на "Коты" и только потом засчитываем решающую победу.
+    await tester.tap(find.text('Коты'));
+    await settle(tester);
+    duel.choose(champion);
+    await settle(tester);
+    expect(find.text('Ваш кот найден!'), findsNothing);
+
+    await tester.tap(find.text('Дуэль'));
+    await settle(tester);
+    expect(find.text('Ваш кот найден!'), findsOneWidget);
+    await finish(tester);
+  });
+}
+
+bool _has(DuelController duel, RatedCat cat) {
+  final pair = duel.pair;
+  return pair != null && (pair.$1.id == cat.id || pair.$2.id == cat.id);
 }

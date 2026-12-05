@@ -10,9 +10,12 @@ import 'widgets/cat_photo.dart';
 import 'widgets/status_views.dart';
 
 class DuelPage extends StatefulWidget {
-  const DuelPage({super.key, required this.controller});
+  const DuelPage({super.key, required this.controller, required this.active});
 
   final DuelController controller;
+
+  /// Вкладка на экране. Подбор показывается только тогда, иначе ждёт возвращения.
+  final bool active;
 
   @override
   State<DuelPage> createState() => _DuelPageState();
@@ -31,13 +34,21 @@ class _DuelPageState extends State<DuelPage> {
   }
 
   @override
+  void didUpdateWidget(DuelPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showMatch());
+    }
+  }
+
+  @override
   void dispose() {
     _duel.removeListener(_showMatch);
     super.dispose();
   }
 
   void _showMatch() {
-    if (!mounted) return;
+    if (!mounted || !widget.active) return;
     final match = _duel.takeMatch();
     if (match == null) return;
     Navigator.of(context).push(
