@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/duel_controller.dart';
+import 'widgets/cat_avatar.dart';
 
 class DuelRatingPage extends StatelessWidget {
   const DuelRatingPage({super.key, required this.controller});
@@ -76,12 +77,9 @@ class DuelRatingPage extends StatelessWidget {
                     _Header(text: 'Лучшие коты'),
                     for (final cat in top)
                       ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.primaryContainer,
-                          foregroundImage: NetworkImage(cat.imageUrl),
-                          // Если фото не загрузится, останется иконка под ним.
-                          onForegroundImageError: (_, _) {},
-                          child: const Icon(Icons.pets, size: 18),
+                        leading: CatAvatar(
+                          url: cat.imageUrl,
+                          fallback: const Icon(Icons.pets, size: 18),
                         ),
                         title: Text(cat.breedName ?? 'Порода неизвестна'),
                         subtitle: Text('Побед ${cat.wins} из ${cat.games}'),

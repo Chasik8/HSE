@@ -162,7 +162,6 @@ void main() {
           'name': 'Siberian',
           'origin': 'Russia',
           'description': 'Fluffy',
-          'energy_level': 5,
         },
       ]);
     await pumpApp(tester, server);
@@ -174,12 +173,6 @@ void main() {
     await settle(tester);
     expect(find.text('Fluffy'), findsOneWidget);
     expect(find.text('Russia'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == 'Энергия: 5 из 5',
-      ),
-      findsOneWidget,
-    );
     await finish(tester);
   });
 

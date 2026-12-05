@@ -12,10 +12,6 @@ class Breed {
     this.weightKg,
     this.heightCm,
     this.imageUrl,
-    this.energy,
-    this.affection,
-    this.intelligence,
-    this.childFriendly,
   });
 
   factory Breed.fromJson(Map<String, dynamic> json) {
@@ -40,10 +36,6 @@ class Breed {
       weightKg: weight is Map ? _text(weight['metric']) : null,
       heightCm: height is Map ? _text(height['metric']) : null,
       imageUrl: image is Map ? _text(image['url']) : null,
-      energy: _level(json['energy_level']),
-      affection: _level(json['affection_level']),
-      intelligence: _level(json['intelligence']),
-      childFriendly: _level(json['child_friendly']),
     );
   }
 
@@ -60,15 +52,6 @@ class Breed {
   final String? heightCm;
   final String? imageUrl;
 
-  /// Оценки от 1 до 5 из документации API. Живой API их сейчас не присылает.
-  final int? energy;
-  final int? affection;
-  final int? intelligence;
-  final int? childFriendly;
-
   static String? _text(Object? value) =>
       value is String && value.trim().isNotEmpty ? value.trim() : null;
-
-  static int? _level(Object? value) =>
-      value is int && value >= 1 && value <= 5 ? value : null;
 }

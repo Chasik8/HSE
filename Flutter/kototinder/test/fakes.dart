@@ -21,10 +21,6 @@ Map<String, Object?> catJson(String id, {String? breed}) => {
         'temperament': 'Calm',
         'life_span': '12 - 15',
         'weight': {'metric': '3 - 5'},
-        'energy_level': 4,
-        'affection_level': 5,
-        'intelligence': 3,
-        'child_friendly': 2,
       },
   ],
 };

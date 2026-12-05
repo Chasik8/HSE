@@ -37,7 +37,6 @@ class DuelController extends ChangeNotifier {
 
   (RatedCat, RatedCat)? get pair => _pair;
   int get played => _played;
-  bool get isLoading => _pair == null && _fetching;
   CatApiException? get error => _pair == null ? _error : null;
 
   /// Кот, который только что набрал нужный рейтинг. Экран показывает его один раз.

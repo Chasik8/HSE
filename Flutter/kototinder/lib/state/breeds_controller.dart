@@ -14,7 +14,6 @@ class BreedsController extends ChangeNotifier {
   CatApiException? _error;
 
   List<Breed> get breeds => _breeds;
-  bool get isLoading => _loading;
   CatApiException? get error => _error;
 
   /// Полная порода из каталога: в ответе /images/search нет веса и роста.

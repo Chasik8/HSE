@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/breed.dart';
 import '../state/breeds_controller.dart';
 import 'breed_details_page.dart';
+import 'widgets/cat_avatar.dart';
 import 'widgets/status_views.dart';
 
 class BreedsPage extends StatelessWidget {
@@ -36,21 +37,16 @@ class _BreedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: breeds.length,
       separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
       itemBuilder: (context, index) {
         final breed = breeds[index];
-        final imageUrl = breed.imageUrl;
         return ListTile(
-          leading: CircleAvatar(
-            backgroundColor: colors.primaryContainer,
-            foregroundImage: imageUrl == null ? null : NetworkImage(imageUrl),
-            // Если фото не загрузится, останется буква породы под ним.
-            onForegroundImageError: imageUrl == null ? null : (_, _) {},
-            child: ExcludeSemantics(child: Text(breed.name.characters.first)),
+          leading: CatAvatar(
+            url: breed.imageUrl,
+            fallback: Text(breed.name.characters.first),
           ),
           title: Text(breed.name),
           subtitle: switch (breed.origin) {

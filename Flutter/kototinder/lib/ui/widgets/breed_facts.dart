@@ -19,12 +19,6 @@ class BreedFacts extends StatelessWidget {
       ('Рост в холке', _withUnit(breed.heightCm, 'см')),
       ('Другие названия', breed.altNames),
     ];
-    final levels = [
-      ('Энергия', breed.energy),
-      ('Ласковость', breed.affection),
-      ('Интеллект', breed.intelligence),
-      ('Ладит с детьми', breed.childFriendly),
-    ];
     final traits = breed.temperament
         ?.split(',')
         .map((t) => t.trim())
@@ -55,8 +49,6 @@ class BreedFacts extends StatelessWidget {
         ],
         for (final (label, value) in facts)
           if (value != null) _Fact(label: label, value: value),
-        for (final (label, level) in levels)
-          if (level != null) _Level(label: label, level: level),
         if (breed.history case final history?) ...[
           const SizedBox(height: 8),
           Text('История', style: theme.textTheme.titleMedium),
@@ -94,39 +86,6 @@ class _Fact extends StatelessWidget {
           const SizedBox(height: 2),
           Text(value, style: theme.textTheme.bodyLarge),
         ],
-      ),
-    );
-  }
-}
-
-class _Level extends StatelessWidget {
-  const _Level({required this.label, required this.level});
-
-  final String label;
-  final int level;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      label: '$label: $level из 5',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Expanded(child: Text(label)),
-            for (var i = 1; i <= 5; i++)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Icon(
-                  i <= level ? Icons.pets : Icons.pets_outlined,
-                  size: 20,
-                  color: i <= level ? colors.primary : colors.outlineVariant,
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }
