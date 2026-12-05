@@ -25,9 +25,9 @@ class BreedsController extends ChangeNotifier {
     return null;
   }
 
-  /// Вызывается при открытии вкладки, повторно ничего не грузит.
+  /// Вызывается при открытии вкладки: грузит, если списка ещё нет (в том числе после ошибки).
   void ensureLoaded() {
-    if (_breeds.isEmpty && !_loading && _error == null) load();
+    if (_breeds.isEmpty && !_loading) load();
   }
 
   Future<void> load() async {

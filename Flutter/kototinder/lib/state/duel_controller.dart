@@ -69,8 +69,12 @@ class DuelController extends ChangeNotifier {
   }
 
   /// Дуэль стартует при первом открытии вкладки, а не при запуске приложения.
+  /// Если прошлая загрузка упала, повторное открытие вкладки пробует снова.
   Future<void> ensureStarted() async {
-    if (_started) return;
+    if (_started) {
+      if (_pair == null && _error != null) await _nextPair();
+      return;
+    }
     _started = true;
     await _restore();
     await _nextPair();

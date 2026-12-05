@@ -97,26 +97,30 @@ void main() {
   });
 
   group('BreedsController', () {
-    test('список грузится один раз и переживает ошибку повтора', () async {
-      final server = ScriptedServer()
-        ..reply({'message': 'bad key'}, status: 401)
-        ..reply([
-          {'id': 'abys', 'name': 'Abyssinian'},
-        ]);
-      final breeds = BreedsController(server.api());
-      breeds.ensureLoaded();
-      await waitForErrorScreen();
-      expect(breeds.error?.type, CatApiError.auth);
+    test(
+      'список грузится один раз, после ошибки вкладка пробует снова',
+      () async {
+        final server = ScriptedServer()
+          ..reply({'message': 'bad key'}, status: 401)
+          ..reply([
+            {'id': 'abys', 'name': 'Abyssinian'},
+          ]);
+        final breeds = BreedsController(server.api());
+        breeds.ensureLoaded();
+        await waitForErrorScreen();
+        expect(breeds.error?.type, CatApiError.auth);
 
-      breeds.ensureLoaded();
-      await pumpEventQueue();
-      expect(server.requests, hasLength(1), reason: 'после ошибки ждём кнопку');
+        // Повторное открытие вкладки после ошибки пробует загрузить снова.
+        breeds.ensureLoaded();
+        await pumpEventQueue();
+        expect(breeds.breeds.single.name, 'Abyssinian');
+        expect(server.requests, hasLength(2));
 
-      await breeds.load();
-      expect(breeds.breeds.single.name, 'Abyssinian');
-      breeds.ensureLoaded();
-      expect(server.requests, hasLength(2));
-    });
+        // Когда список есть, вкладка больше ничего не грузит.
+        breeds.ensureLoaded();
+        expect(server.requests, hasLength(2));
+      },
+    );
   });
 
   group('Эло', () {
@@ -240,6 +244,18 @@ void main() {
       expect(a.rating, 1000);
       expect(b.games, 0);
       expect(store.duel, '[]');
+    });
+
+    test('повторное открытие вкладки после ошибки пробует снова', () async {
+      final server = ScriptedServer()
+        ..fail(const SocketException('offline'))
+        ..reply([catJson('a'), catJson('b')]);
+      final duel = DuelController(server.api(), MemoryStore());
+      await duel.ensureStarted();
+      expect(duel.error?.type, CatApiError.network);
+
+      await duel.ensureStarted();
+      expect(duel.pair, isNotNull);
     });
 
     test('ошибка сети не теряет рейтинг', () async {
