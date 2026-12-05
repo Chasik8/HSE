@@ -5,6 +5,7 @@ import '../models/rated_cat.dart';
 import '../state/duel_controller.dart';
 import 'duel_rating_page.dart';
 import 'match_page.dart';
+import 'theme.dart';
 import 'widgets/cat_photo.dart';
 import 'widgets/status_views.dart';
 
@@ -93,8 +94,7 @@ class _DuelPageState extends State<DuelPage> {
     }
     final theme = Theme.of(context);
     // В альбомной ориентации коты стоят рядом, а не друг над другом.
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final landscape = isLandscape(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
@@ -170,9 +170,7 @@ class _DuelPageState extends State<DuelPage> {
                   child: Row(
                     children: [
                       Flexible(
-                        child: _Label(
-                          text: cat.breedName ?? 'Порода неизвестна',
-                        ),
+                        child: _Label(text: cat.breedName ?? unknownBreedLabel),
                       ),
                       if (cat.games > 0) ...[
                         const SizedBox(width: 8),

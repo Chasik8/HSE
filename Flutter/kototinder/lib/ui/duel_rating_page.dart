@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/duel_controller.dart';
+import 'theme.dart';
 import 'widgets/cat_avatar.dart';
 
 class DuelRatingPage extends StatelessWidget {
@@ -81,7 +82,7 @@ class DuelRatingPage extends StatelessWidget {
                           url: cat.imageUrl,
                           fallback: const Icon(Icons.pets, size: 18),
                         ),
-                        title: Text(cat.breedName ?? 'Порода неизвестна'),
+                        title: Text(cat.breedName ?? unknownBreedLabel),
                         subtitle: Text('Побед ${cat.wins} из ${cat.games}'),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,

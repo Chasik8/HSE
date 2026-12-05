@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import '../models/cat.dart';
 import '../state/breeds_controller.dart';
 import '../state/swipe_controller.dart';
-import 'app.dart';
 import 'cat_details_page.dart';
+import 'theme.dart';
 import 'widgets/cat_photo.dart';
 import 'widgets/status_views.dart';
 
@@ -30,7 +30,10 @@ class _SwipePageState extends State<SwipePage>
 
   /// Пока карточка летит или возвращается, новые действия не принимаются.
   bool _busy = false;
-  double _width = 360;
+
+  /// Ширина карточки нужна жестам, её читаем по ключу в момент действия.
+  final _cardArea = GlobalKey();
+  double get _width => _cardArea.currentContext?.size?.width ?? 360;
 
   SwipeController get _cats => widget.controller;
 
@@ -122,8 +125,7 @@ class _SwipePageState extends State<SwipePage>
           : ErrorView(error: error, onRetry: _cats.retry);
     }
     // В альбомной ориентации кнопки стоят справа от карточки, иначе она сплющивается.
-    final landscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final landscape = isLandscape(context);
     return Column(
       children: [
         if (_cats.missingKey) const _KeyHint(),
@@ -135,10 +137,9 @@ class _SwipePageState extends State<SwipePage>
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      _width = constraints.maxWidth;
-                      return _cards(current);
-                    },
+                    key: _cardArea,
+                    builder: (context, constraints) =>
+                        _cards(current, constraints.maxWidth),
                   ),
                 ),
               ),
@@ -175,8 +176,8 @@ class _SwipePageState extends State<SwipePage>
     );
   }
 
-  Widget _cards(Cat current) {
-    final progress = (_drag.dx.abs() / (_width * 0.25)).clamp(0.0, 1.0);
+  Widget _cards(Cat current, double width) {
+    final progress = (_drag.dx.abs() / (width * 0.25)).clamp(0.0, 1.0);
     final next = _cats.next;
     return Stack(
       fit: StackFit.expand,
@@ -192,7 +193,7 @@ class _SwipePageState extends State<SwipePage>
         Transform.translate(
           offset: _drag,
           child: Transform.rotate(
-            angle: _drag.dx / _width * pi / 10,
+            angle: _drag.dx / width * pi / 10,
             child: Semantics(
               identifier: 'cat_card',
               button: true,
@@ -288,7 +289,7 @@ class _CatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final breed = cat.breed;
     final name = Text(
-      breed?.name ?? 'Порода неизвестна',
+      breed?.name ?? unknownBreedLabel,
       key: isCurrent ? const ValueKey('cat_breed_name') : null,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,

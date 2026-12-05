@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/cat.dart';
 import '../state/breeds_controller.dart';
+import 'theme.dart';
 import 'widgets/breed_facts.dart';
 import 'widgets/cat_photo.dart';
 
@@ -38,7 +39,7 @@ class CatDetailsPage extends StatelessWidget {
               final short = cat.breed;
               if (short == null) {
                 return Text(
-                  'Порода неизвестна: сервер не прислал о ней данных.',
+                  '$unknownBreedLabel: сервер не прислал о ней данных.',
                   style: theme.textTheme.bodyLarge,
                 );
               }

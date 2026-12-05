@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/rated_cat.dart';
+import 'theme.dart';
 import 'widgets/cat_photo.dart';
 
 class MatchPage extends StatelessWidget {
@@ -41,7 +42,7 @@ class MatchPage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              cat.breedName ?? 'Порода неизвестна',
+              cat.breedName ?? unknownBreedLabel,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),
