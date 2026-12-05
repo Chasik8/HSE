@@ -314,6 +314,10 @@ class _CatCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            // Непрозрачный фон: пока фото улетает в детали, следующая карточка не просвечивает.
+            ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            ),
             isCurrent ? Hero(tag: cat.id, child: photo) : photo,
             Positioned(
               left: 0,
