@@ -180,14 +180,14 @@ class _SwipePageState extends State<SwipePage>
           offset: _drag,
           child: Transform.rotate(
             angle: _drag.dx / _width * pi / 10,
-            child: GestureDetector(
-              onPanUpdate: _onPanUpdate,
-              onPanEnd: _onPanEnd,
-              onTap: _busy ? null : () => _openDetails(current),
-              child: Semantics(
-                identifier: 'cat_card',
-                button: true,
-                label: 'Открыть подробности',
+            child: Semantics(
+              identifier: 'cat_card',
+              button: true,
+              label: 'Открыть подробности',
+              child: GestureDetector(
+                onPanUpdate: _onPanUpdate,
+                onPanEnd: _onPanEnd,
+                onTap: _busy ? null : () => _openDetails(current),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
