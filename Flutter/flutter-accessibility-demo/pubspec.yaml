@@ -1,5 +1,5 @@
 name: a11y_demo
-description: "A new Flutter project."
+description: "Доступность во Flutter: экран заказа до и после правки (доклад НИС Flutter)."
 publish_to: 'none'
 version: 0.1.0+1
 

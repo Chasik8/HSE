@@ -15,6 +15,16 @@ void main() {
   runApp(CoffeeApp(before: before));
 }
 
+/// Тема приложения; тесты используют её же.
+ThemeData appTheme() => ThemeData(
+      colorSchemeSeed: const Color(0xFF6D4C41),
+      useMaterial3: true,
+      // На десктопе и в вебе Flutter по умолчанию делает элементы
+      // компактными (кнопки 40 px). Возвращаем стандартные 48 px.
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+    );
+
 class CoffeeApp extends StatelessWidget {
   const CoffeeApp({super.key, required this.before});
 
@@ -25,14 +35,7 @@ class CoffeeApp extends StatelessWidget {
     return MaterialApp(
       title: before ? 'Заказ: до правки' : 'Заказ: после правки',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF6D4C41),
-        useMaterial3: true,
-        // На десктопе и в вебе Flutter по умолчанию делает элементы
-        // компактными (кнопки 40 px). Возвращаем стандартные 48 px.
-        visualDensity: VisualDensity.standard,
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      theme: appTheme(),
       home: before ? const OrderBefore() : const OrderAfter(),
     );
   }

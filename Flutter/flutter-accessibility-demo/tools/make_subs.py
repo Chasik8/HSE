@@ -1,5 +1,11 @@
 import re, sys, datetime as dt
 import os; S=os.environ.get('A11Y_WORK', os.path.expanduser('~/.cache/a11y-rec'))
+# VOICE=vosk — внизу кадра пометка о переозвучке (tools/revoice_vosk.py); иначе голос — сам Orca
+VOICE=os.environ.get('VOICE','orca')
+def show(txt):
+    # как в журнале Orca, но с заглавной после точки и без переноса «заголовок / 2»
+    txt=re.sub(r'(^|[.!?] )(\w)', lambda m: m[1]+m[2].upper(), txt)
+    return re.sub(r'(\w) (\d)', r'\1\\h\2', txt)
 KEYNAME={'Down':'↓  следующий элемент','b':'B  следующая кнопка','Return':'Enter  нажать'}
 NOTES={
  'before':{5:'Enter нажат, но ничего не изменилось:\\Nкнопка не получает фокус', 7:'Enter снова не сработал:\\Nзаказ не оформлен'},
@@ -48,10 +54,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
     E(0,dur,'Label','{\\pos(480,370)}Диктор говорит')
     for i,(t,k) in enumerate(keys):
         end = keys[i+1][0] if i+1<len(keys) else dur
-        E(t,end,'Key','{\\pos(480,275)}'+KEYNAME.get(k,k))
+        E(t,end,'Key','{\\pos(480,275)}'+KEYNAME.get(k,k)+f'{{\\fs26\\c&H00A0A0A0&\\b0}}   нажатие {i+1} из {len(keys)}')
     for i,(t,txt) in enumerate(speech):
         end = speech[i+1][0] if i+1<len(speech) else dur
-        E(t,end,'Speech','{\\pos(480,415)\\q0}«'+txt+'»')
+        E(t,end,'Speech','{\\pos(480,415)\\q0}«'+show(txt)+'»')
+    if VOICE=='vosk':
+        E(0,dur,'Label','{\\pos(480,835)\\fs24}Фразы и их моменты — из журнала Orca. Голос Orca (espeak)\\Nпереозвучен Vosk-TTS; на длинных фразах — стоп-кадр.')
     for idx,note in NOTES[v].items():
         t=keys[idx][0]+1.2 if idx<len(keys) else keys[-1][0]
         E(t, min(t+4.5,dur) if idx<7 else dur,'Note','{\\pos(480,640)}'+note)

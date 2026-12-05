@@ -19,15 +19,23 @@ class _OrderAfterState extends State<OrderAfter> {
   /// Сообщает диктору о результате действия, которое не двигает фокус.
   void _announce(String message) {
     SemanticsService.sendAnnouncement(
-        View.of(context), message, TextDirection.ltr);
+        View.of(context), message, Directionality.of(context));
   }
 
   void _setCount(int value) {
-    setState(() => count = value);
+    setState(() {
+      count = value;
+      done = false; // новый состав заказа — оформить заново
+    });
     _announce('Количество: $count, итого ${rub(unitPrice * count)}');
   }
 
   void _submit() {
+    if (done) {
+      // Повторное нажатие не создаёт второй заказ, но и не молчит.
+      _announce('Заказ уже оформлен');
+      return;
+    }
     setState(() => done = true);
     final message = 'Заказ оформлен: $productName, $count шт., '
         '${rub(unitPrice * count)}';

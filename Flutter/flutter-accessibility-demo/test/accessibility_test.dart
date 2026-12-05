@@ -1,6 +1,8 @@
+import 'package:a11y_demo/main.dart';
 import 'package:a11y_demo/order_after.dart';
 import 'package:a11y_demo/order_before.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Экран в «телефоне» 360×740 с заданным масштабом шрифта.
@@ -10,7 +12,7 @@ Future<void> pumpScreen(WidgetTester tester, Widget screen,
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    theme: ThemeData(colorSchemeSeed: const Color(0xFF6D4C41)),
+    theme: appTheme(), // та же тема, что в приложении (кнопки 48 px в вебе)
     home: MediaQuery(
       data: MediaQueryData(
           size: const Size(360, 740),
@@ -37,7 +39,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('контраст текста не ниже 4.5:1', (tester) async {
+    testWidgets('контраст текста не ниже 4,5:1', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpScreen(tester, const OrderAfter());
       await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -67,6 +69,34 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('результат действий объявляется диктору словами', (tester) async {
+      final spoken = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+          SystemChannels.accessibility, (message) async {
+        final data = (message as Map?)?['data'];
+        if (data is Map && data['message'] != null) {
+          spoken.add('${data['message']}');
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(
+              SystemChannels.accessibility, null));
+      await pumpScreen(tester, const OrderAfter());
+      await tester.tap(find.byTooltip('Добавить порцию'));
+      await tester.pump();
+      await tester.tap(find.text('Оформить заказ'));
+      await tester.pump();
+      await tester.tap(find.text('Заказ оформлен'));
+      await tester.pump();
+      expect(spoken, [
+        'Количество: 2, итого 640 ₽',
+        'Заказ оформлен: Капучино, 2 шт., 640 ₽',
+        'Заказ уже оформлен',
+      ]);
+      await tester.pumpAndSettle(const Duration(seconds: 5)); // SnackBar
+    });
+
     testWidgets('при тексте 200 % всё помещается и доступно прокруткой',
         (tester) async {
       await pumpScreen(tester, const OrderAfter(), textScale: 2);
@@ -94,7 +124,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('контраст подсказки и описания ниже 4.5:1', (tester) async {
+    testWidgets('контраст подсказки и описания ниже 4,5:1', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpScreen(tester, const OrderBefore());
       final result = await textContrastGuideline.evaluate(tester);
@@ -103,9 +133,15 @@ void main() {
     });
 
     testWidgets('при тексте 200 % вёрстка переполняется', (tester) async {
-      await pumpScreen(tester, const OrderBefore(), textScale: 2);
       // Flutter сообщает о каждом переполнении (RenderFlex overflowed).
-      expect(tester.takeException(), isNotNull);
+      // Собираем сообщения сами, чтобы они не засоряли вывод тестов.
+      final overflows = <String>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = (details) => overflows.add(details.exceptionAsString());
+      await pumpScreen(tester, const OrderBefore(), textScale: 2);
+      FlutterError.onError = previous;
+      expect(overflows, isNotEmpty);
+      expect(overflows.first, contains('overflowed'));
     });
   });
 }

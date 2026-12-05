@@ -1,11 +1,11 @@
 {
-    "name": "a11y_demo",
-    "short_name": "a11y_demo",
+    "name": "Доступность во Flutter: демо",
+    "short_name": "a11y демо",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#6D4C41",
+    "theme_color": "#6D4C41",
+    "description": "Экран заказа до и после правки доступности",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
