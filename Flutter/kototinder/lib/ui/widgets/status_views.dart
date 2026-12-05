@@ -41,20 +41,26 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // В альбомной ориентации высоты мало: иконка и отступы меньше, кнопка не упирается в меню.
+    final compact = MediaQuery.sizeOf(context).height < 500;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(compact ? 16 : 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(_icon, size: 64, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
+            Icon(
+              _icon,
+              size: compact ? 40 : 64,
+              color: theme.colorScheme.primary,
+            ),
+            SizedBox(height: compact ? 8 : 16),
             Text(
               error.message,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: compact ? 12 : 24),
             MergeSemantics(
               child: Semantics(
                 identifier: 'retry_button',

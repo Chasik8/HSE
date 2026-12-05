@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Фото из сети целиком, без обрезки. Пустые поля закрывает размытая копия того же фото.
+/// Фото из сети целиком, без обрезки. Пустые поля закрывает затемнённая копия того же фото.
 /// До первого кадра непрозрачная заглушка, при ошибке кнопка повтора.
 class CatPhoto extends StatefulWidget {
   const CatPhoto({super.key, required this.url});
@@ -15,8 +15,17 @@ class _CatPhotoState extends State<CatPhoto> {
   /// Новый ключ заставляет Image загрузить фото заново.
   int _attempt = 0;
 
+  /// Один провайдер на фон и фото: картинка скачивается и декодируется один раз.
+  late NetworkImage _image = NetworkImage(widget.url);
+
+  @override
+  void didUpdateWidget(CatPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) _image = NetworkImage(widget.url);
+  }
+
   void _retry() {
-    NetworkImage(widget.url).evict();
+    _image.evict();
     setState(() => _attempt++);
   }
 
@@ -26,18 +35,18 @@ class _CatPhotoState extends State<CatPhoto> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Крошечная копия, растянутая на всю карточку, выглядит как размытый фон.
-        Image.network(
-          widget.url,
+        // Та же картинка на весь кадр под затемнением закрывает поля вокруг фото.
+        Image(
+          image: _image,
           key: ValueKey('background $_attempt'),
           fit: BoxFit.cover,
-          cacheWidth: 32,
-          filterQuality: FilterQuality.medium,
+          color: Colors.black.withValues(alpha: 0.45),
+          colorBlendMode: BlendMode.srcATop,
           // Фон декоративный: ошибку показывает основное фото поверх.
           errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
         ),
-        Image.network(
-          widget.url,
+        Image(
+          image: _image,
           key: ValueKey(_attempt),
           fit: BoxFit.contain,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
