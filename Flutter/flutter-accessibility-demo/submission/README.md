@@ -14,7 +14,7 @@ Flutter Web (`flutter build web`) в Chromium. Экранный диктор —
 
 ## Видео «до и после» со звуком диктора
 
-[screen_reader_before_after.mp4](screen_reader_before_after.mp4) — 68 секунд: сначала «до», потом «после».
+[screen_reader_before_after.mp4](screen_reader_before_after.mp4) — 66 секунд: сначала «до», потом «после».
 По отдельности: [screen_reader_before.mp4](screen_reader_before.mp4), [screen_reader_after.mp4](screen_reader_after.mp4).
 
 Сценарий одинаковый для обеих версий: стрелка вниз два раза, затем клавиша **B** (следующая кнопка
@@ -68,7 +68,7 @@ AppBar ограничен), чтобы панель не занимала пол
 
 ## На телефоне (APK, Android)
 
-Оба APK из релиза [a11y-demo-v1.0.0](https://github.com/Chasik8/HSE/releases/tag/a11y-demo-v1.0.0)
+Оба APK (проверялась сборка [a11y-demo-v1.0.0](https://github.com/Chasik8/HSE/releases/tag/a11y-demo-v1.0.0), текущая — [v1.1.0](https://github.com/Chasik8/HSE/releases/tag/a11y-demo-v1.1.0))
 поставлены на Xiaomi (Android). Дерево доступности снято `uiautomator dump` — это то, что читает TalkBack:
 
 | Элемент | До правки | После правки |
