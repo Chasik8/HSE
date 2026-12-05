@@ -68,7 +68,8 @@ class CatApi {
           .timeout(timeout);
     } on TimeoutException {
       throw const CatApiException(CatApiError.timeout);
-    } on SocketException {
+    } on IOException {
+      // Сокеты, TLS (самоподписанный сертификат, прокси) и HTTP-ошибки dart:io.
       throw const CatApiException(CatApiError.network);
     } on http.ClientException {
       throw const CatApiException(CatApiError.network);

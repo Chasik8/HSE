@@ -63,6 +63,15 @@ void main() {
       );
     });
 
+    test('ошибка TLS тоже считается сетевой', () async {
+      final server = ScriptedServer()
+        ..fail(const HandshakeException('bad certificate'));
+      await expectLater(
+        server.api().fetchCats(),
+        throwsApiError(CatApiError.network),
+      );
+    });
+
     test('медленный ответ упирается в таймаут', () async {
       final api = CatApi(
         client: MockClient((_) => Completer<http.Response>().future),
