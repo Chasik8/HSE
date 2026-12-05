@@ -14,6 +14,8 @@ for V in before after; do
   V=$V KEYS="Down Down b b b Return wait2 b Return wait3" dbus-run-session -- tools/session.sh tools/record.sh
 done
 python3 tools/make_subs.py      # субтитры из журнала Orca
+# переозвучка голосом Vosk-TTS по журналу Orca (нужен pip install vosk-tts soundfile numpy)
+python tools/revoice_vosk.py $A11Y_WORK submission
 python3 tools/shots.py submission   # скриншоты при шрифте 16 и 32 px
 ```
 
