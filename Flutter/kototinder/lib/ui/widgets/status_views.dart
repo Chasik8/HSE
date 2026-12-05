@@ -32,6 +32,7 @@ class ErrorView extends StatelessWidget {
     CatApiError.network => Icons.wifi_off_rounded,
     CatApiError.timeout => Icons.hourglass_bottom_rounded,
     CatApiError.auth => Icons.key_off_rounded,
+    CatApiError.badUrl => Icons.link_off_rounded,
     CatApiError.server ||
     CatApiError.badData ||
     CatApiError.empty => Icons.cloud_off_rounded,

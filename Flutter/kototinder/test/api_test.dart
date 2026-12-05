@@ -87,6 +87,17 @@ void main() {
       );
     });
 
+    test('неверный адрес API даёт понятную ошибку', () async {
+      for (final base in ['localhost:8080/v1', 'ftp://test.local/v1', '::']) {
+        final api = CatApi(
+          client: MockClient((_) async => http.Response('[]', 200)),
+          baseUrl: base,
+          apiKey: '',
+        );
+        await expectLater(api.fetchCats(), throwsApiError(CatApiError.badUrl));
+      }
+    });
+
     test('медленный ответ упирается в таймаут', () async {
       final api = CatApi(
         client: MockClient((_) => Completer<http.Response>().future),

@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 import '../models/breed.dart';
 import '../models/cat.dart';
 
-enum CatApiError { network, timeout, auth, server, badData, empty }
+enum CatApiError { network, timeout, auth, server, badData, empty, badUrl }
 
 class CatApiException implements Exception {
   const CatApiException(this.type, {this.statusCode});
@@ -23,6 +23,7 @@ class CatApiException implements Exception {
       'Сервер ответил ошибкой $statusCode. Попробуйте позже.',
     CatApiError.badData => 'Сервер прислал непонятные данные.',
     CatApiError.empty => 'Сервер ничего не прислал. Попробуйте ещё раз.',
+    CatApiError.badUrl => 'Неверный адрес API. Проверьте CAT_API_BASE_URL.',
   };
 
   @override
@@ -58,9 +59,15 @@ class CatApi {
   }
 
   Future<List<Object?>> _getList(String path, Map<String, String> query) async {
-    final uri = Uri.parse(
+    final uri = Uri.tryParse(
       '$_baseUrl$path',
-    ).replace(queryParameters: query.isEmpty ? null : query);
+    )?.replace(queryParameters: query.isEmpty ? null : query);
+    // Адрес приходит из --dart-define, поэтому опечатка в нём тоже ошибка для пользователя.
+    if (uri == null ||
+        !(uri.isScheme('https') || uri.isScheme('http')) ||
+        uri.host.isEmpty) {
+      throw const CatApiException(CatApiError.badUrl);
+    }
     final http.Response response;
     try {
       response = await client
