@@ -151,6 +151,10 @@ void main() {
       await tester.tap(find.text('Заказ оформлен'));
       await tester.pumpAndSettle();
       expect(find.text('Заказ уже оформлен'), findsOneWidget);
+      // Новое количество — старое сообщение о заказе убирается.
+      await tester.tap(find.byTooltip('Добавить порцию'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
       expect(spoken, isEmpty);
       handle.dispose();
     });
