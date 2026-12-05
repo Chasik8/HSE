@@ -84,6 +84,8 @@ flutter build apk --release --dart-define-from-file=config.json
 
 Без файла: `--dart-define=CAT_API_KEY=your-key`, адрес меняется через `--dart-define=CAT_API_BASE_URL=...` (по умолчанию `https://api.thecatapi.com/v1`).
 
+CI: [.github/workflows/kototinder.yml](../../.github/workflows/kototinder.yml) при каждом изменении папки проверяет форматирование, запускает `flutter analyze` и `flutter test`, затем собирает release APK и прикладывает его к запуску как артефакт `kototinder-apk`. Ключ берётся из секрета репозитория `CAT_API_KEY`; без секрета APK собирается без ключа. Запуски: [Actions](https://github.com/Chasik8/HSE/actions/workflows/kototinder.yml).
+
 Проверки на сдаваемой версии (журнал в [docs/gates.md](docs/gates.md)):
 
 - `dart format --output=none --set-exit-if-changed .`: 0 изменений;
