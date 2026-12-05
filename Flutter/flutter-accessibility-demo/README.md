@@ -2,7 +2,7 @@
 
 Доклад НИС Flutter, 5 декабря 2026. Часовских Никита.
 
-* Слайды: [submission/slides.pdf](submission/slides.pdf), [submission/slides.pptx](submission/slides.pptx) (с видео и заметками докладчика; онлайн, с видео внутри: https://claude.ai/artifact/X3NPRYS9BJY1xiBD3oF1tj)
+* Слайды: [submission/slides.pdf](submission/slides.pdf) и [submission/slides.pptx](submission/slides.pptx) (в PPTX — видео на слайде 07 и заметки докладчика)
 * Текст выступления и ответы на вопросы: [SPEECH.md](SPEECH.md)
 * Видео «до и после» со звуком диктора: [submission/screen_reader_before_after.mp4](submission/screen_reader_before_after.mp4)
   (голос диктора переозвучен Vosk по журналу Orca; оригинал с голосом Orca — [screen_reader_before_after_orca.mp4](submission/screen_reader_before_after_orca.mp4))
@@ -22,13 +22,13 @@
 
 ## Запуск
 
-Проверено на Flutter 3.44; `pubspec.yaml` требует Dart ≥ 3.12 (Flutter 3.44+). `SemanticsService.sendAnnouncement` есть с Flutter 3.35.
+Нужен Flutter 3.44 или новее (`pubspec.yaml`: Dart ≥ 3.12); проверено на Flutter 3.44.0. На более старых версиях не проверялось.
 
 ```sh
 flutter pub get
 flutter run -d chrome                # откроется исправленный экран
 # экран до правки: добавьте ?v=before к адресу в браузере
-flutter test                         # 11 проверок доступности
+flutter test                         # 13 проверок доступности
 
 # APK (нужна JDK 17): два приложения, ставятся рядом
 flutter build apk --release --flavor before --dart-define=V=before
@@ -53,7 +53,7 @@ flutter build apk --release --flavor after  --dart-define=V=after
 2. **Увеличенный текст.** В Chrome откройте `chrome://settings/fonts`, поставьте размер шрифта 32
    (обычный — 16, то есть 200 %; пресет «Очень крупный» даёт только 24 = 150 %) и перезагрузите страницу.
    В `?v=before` описание вылезает из карточки и цена обрезана, `?v=after` помещается и прокручивается.
-3. **Автотесты.** `flutter test` — 11 проверок: подписи, цели 48×48, контраст, объявления голосом, liveRegion без объявлений, текст 200 %.
+3. **Автотесты.** `flutter test` — 13 проверок: подписи, цели 48×48, контраст, объявления голосом, liveRegion без объявлений, подсказка у поля, текст 200 % на 360×740 и 360×640.
 
 Flutter Web берёт масштаб текста из размера шрифта браузера. На телефоне используйте
 системную настройку размера шрифта.

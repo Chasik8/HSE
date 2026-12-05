@@ -5,15 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Экран в «телефоне» 360×740 с заданным масштабом шрифта.
+/// Экран в «телефоне» [size] (по умолчанию 360×740) с заданным масштабом шрифта.
 /// [supportsAnnounce]: true — как в вебе и на iOS, false — как на Android.
 Future<void> pumpScreen(
   WidgetTester tester,
   Widget screen, {
   double textScale = 1,
   bool supportsAnnounce = true,
+  Size size = const Size(360, 740),
 }) async {
-  tester.view.physicalSize = const Size(360, 740);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -21,7 +22,7 @@ Future<void> pumpScreen(
       theme: appTheme(), // та же тема, что в приложении (кнопки 48 px в вебе)
       home: MediaQuery(
         data: MediaQueryData(
-          size: const Size(360, 740),
+          size: size,
           textScaler: TextScaler.linear(textScale),
           supportsAnnounce: supportsAnnounce,
         ),
@@ -159,18 +160,35 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('при тексте 200 % всё помещается и доступно прокруткой', (
+    testWidgets('у поля промокода есть название и подсказка формата', (
       tester,
     ) async {
-      await pumpScreen(tester, const OrderAfter(), textScale: 2);
-      expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(
-        find.text('Оформить заказ'),
-        100,
-        scrollable: find.byType(Scrollable).first,
+      final handle = tester.ensureSemantics();
+      await pumpScreen(tester, const OrderAfter());
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(
+          isTextField: true,
+          label: 'Промокод',
+          hint: 'Необязательно. Формат: 4 буквы, дефис, 4 цифры',
+        ),
       );
-      expect(find.text('Оформить заказ').hitTestable(), findsOneWidget);
+      handle.dispose();
     });
+
+    for (final size in const [Size(360, 740), Size(360, 640)]) {
+      testWidgets('при тексте 200 % всё помещается и доступно прокруткой '
+          '(${size.width.toInt()}×${size.height.toInt()})', (tester) async {
+        await pumpScreen(tester, const OrderAfter(), textScale: 2, size: size);
+        expect(tester.takeException(), isNull);
+        await tester.scrollUntilVisible(
+          find.text('Оформить заказ'),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Оформить заказ').hitTestable(), findsOneWidget);
+      });
+    }
   });
 
   group('До правки', () {

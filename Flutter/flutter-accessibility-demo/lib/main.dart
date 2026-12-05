@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'order_after.dart';
 import 'order_before.dart';
@@ -39,7 +40,12 @@ class CoffeeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: before ? 'Заказ: до правки' : 'Заказ: после правки',
+      title: before ? 'Кофейня: до правки' : 'Кофейня: после правки',
+      // Язык интерфейса — русский: без этого Flutter Web ставит <html lang="en-US">,
+      // и диктор может читать русский текст английским голосом (WCAG 3.1.1).
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: appTheme(),
       home: before ? const OrderBefore() : const OrderAfter(),

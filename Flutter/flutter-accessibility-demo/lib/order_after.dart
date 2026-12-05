@@ -3,6 +3,8 @@ import 'package:flutter/semantics.dart';
 
 import 'order_model.dart';
 
+const _promoHint = 'Необязательно. Формат: 4 буквы, дефис, 4 цифры';
+
 /// Тот же экран ПОСЛЕ правки.
 class OrderAfter extends StatefulWidget {
   const OrderAfter({super.key});
@@ -157,12 +159,16 @@ class _OrderAfterState extends State<OrderAfter> {
               ],
             ),
             const SizedBox(height: 16),
-            const TextField(
-              decoration: InputDecoration(
-                labelText: 'Промокод',
-                helperText: 'Необязательно. Формат: 4 буквы, дефис, 4 цифры',
-                helperMaxLines: 3,
-                border: OutlineInputBorder(),
+            // Подсказка формата — часть самого поля: диктор прочитает её
+            // вместе с названием, а не отдельной строкой рядом.
+            Semantics(
+              hint: _promoHint,
+              child: const TextField(
+                decoration: InputDecoration(
+                  labelText: 'Промокод',
+                  helper: ExcludeSemantics(child: Text(_promoHint)),
+                  border: OutlineInputBorder(),
+                ),
               ),
             ),
             const SizedBox(height: 24),
