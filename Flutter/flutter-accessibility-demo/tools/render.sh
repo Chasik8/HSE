@@ -17,5 +17,5 @@ for VOICE in orca vosk; do
 done
 ffmpeg -loglevel error -y -i $S/render_orca/screen_reader_before.mp4 -i $S/render_orca/screen_reader_after.mp4 \
   -filter_complex '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a0];[a0]loudnorm=I=-16:TP=-1.5[a]' -map '[v]' -map '[a]' \
-  -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k \
+  -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -c:a aac -b:a 128k -ar 48000 \
   -movflags +faststart $S/render_orca/screen_reader_before_after_orca.mp4

@@ -2,7 +2,7 @@
 
 Доклад НИС Flutter, 5 декабря 2026. Часовских Никита.
 
-* Слайды: [submission/slides.pdf](submission/slides.pdf) (онлайн: https://claude.ai/artifact/X3NPRYS9BJY1xiBD3oF1tj)
+* Слайды: [submission/slides.pdf](submission/slides.pdf) (онлайн, с видео внутри: https://claude.ai/artifact/X3NPRYS9BJY1xiBD3oF1tj)
 * Текст выступления и ответы на вопросы: [SPEECH.md](SPEECH.md)
 * Видео «до и после» со звуком диктора: [submission/screen_reader_before_after.mp4](submission/screen_reader_before_after.mp4)
   (голос переозвучен по журналу Orca; оригинал с голосом Orca — [screen_reader_before_after_orca.mp4](submission/screen_reader_before_after_orca.mp4))
@@ -52,7 +52,7 @@ Flutter Web берёт масштаб текста из размера шриф�
 | Иконки `+`, `−` и сердечко — `GestureDetector` без подписи. Диктор говорит «кнопка», клавиатура до них не доходит | `IconButton` с `tooltip`: подпись для диктора, фокус и нажатие с клавиатуры |
 | «Оформить» — контейнер с жестом, после нажатия только зелёный цвет и галочка | `FilledButton`, результат объявляется через `SemanticsService.sendAnnouncement` (если платформа поддерживает, см. `MediaQuery.supportsAnnounceOf`) и показывается в `SnackBar`; повторное нажатие отвечает «Заказ уже оформлен» |
 | Изменение количества никак не озвучивается | Объявление «Количество: 2, итого 640 ₽»; без объявлений (Android) — `liveRegion` у строки «Итого» |
-| Поле промокода без названия, только бледная подсказка `XXXX-0000` | `labelText: 'Промокод'` и `helperText` с форматом |
+| Поле промокода без названия, только бледная подсказка `XXXX-0000` | `labelText: 'Промокод'` и `helperText` с форматом (в вебе формат читается отдельной строкой рядом с полем, не при фокусе) |
 | Бледный текст: описание `#BDBDBD` на карточке (1,7:1), подсказка `#DDDDDD` на белом (1,4:1), белая надпись «Оформить» на `#BCAAA4` (2,2:1) | Цвета темы, контраст не ниже 4,5:1 |
 | Цели нажатия 20–22 px | 48×48 px, `VisualDensity.standard` (в вебе и на ПК Flutter по умолчанию компактный) |
 | Фиксированные высоты, нет прокрутки: при 200 % текст налезает и обрезается | Без фиксированных высот, `SingleChildScrollView`, `Wrap` |

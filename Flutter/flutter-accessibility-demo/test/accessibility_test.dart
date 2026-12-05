@@ -115,7 +115,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5)); // SnackBar
     });
 
-    testWidgets('без объявлений (Android) итог читается через liveRegion', (
+    testWidgets('без объявлений (Android) итог — liveRegion, заказ — SnackBar', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
@@ -141,6 +141,16 @@ void main() {
       );
       await tester.tap(find.byTooltip('Добавить порцию'));
       await tester.pump();
+      // Оформление и повторное нажатие читаются через SnackBar (он liveRegion).
+      await tester.tap(find.text('Оформить заказ'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Заказ оформлен: Капучино, 2 шт., 640 ₽'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Заказ оформлен'));
+      await tester.pumpAndSettle();
+      expect(find.text('Заказ уже оформлен'), findsOneWidget);
       expect(spoken, isEmpty);
       handle.dispose();
     });

@@ -33,13 +33,22 @@ class _OrderAfterState extends State<OrderAfter> {
       count = value;
       done = false; // новый состав заказа — оформить заново
     });
+    // Сообщение о прошлом заказе со старой суммой больше не актуально.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     _announce('Количество: $count, итого ${rub(unitPrice * count)}');
   }
 
   void _submit() {
     if (done) {
-      // Повторное нажатие не создаёт второй заказ, но и не молчит.
-      _announce('Заказ уже оформлен');
+      // Повторное нажатие не создаёт второй заказ, но и не молчит:
+      // объявление, а где объявлений нет (Android) — SnackBar (liveRegion).
+      if (MediaQuery.supportsAnnounceOf(context)) {
+        _announce('Заказ уже оформлен');
+      } else {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('Заказ уже оформлен')));
+      }
       return;
     }
     setState(() => done = true);
