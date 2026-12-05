@@ -22,7 +22,7 @@ class BreedsPage extends StatelessWidget {
           final error = controller.error;
           return error == null
               ? const LoadingView(text: 'Загружаем породы...')
-              : ErrorView(message: error.message, onRetry: controller.load);
+              : ErrorView(error: error, onRetry: controller.load);
         },
       ),
     );

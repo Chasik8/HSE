@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../api/cat_api.dart';
+
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, required this.text});
 
@@ -21,10 +23,19 @@ class LoadingView extends StatelessWidget {
 }
 
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key, required this.message, required this.onRetry});
+  const ErrorView({super.key, required this.error, required this.onRetry});
 
-  final String message;
+  final CatApiException error;
   final VoidCallback onRetry;
+
+  IconData get _icon => switch (error.type) {
+    CatApiError.network => Icons.wifi_off_rounded,
+    CatApiError.timeout => Icons.hourglass_bottom_rounded,
+    CatApiError.auth => Icons.key_off_rounded,
+    CatApiError.server ||
+    CatApiError.badData ||
+    CatApiError.empty => Icons.cloud_off_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -35,25 +46,23 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 64,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(_icon, size: 64, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
             Text(
-              message,
+              error.message,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 24),
-            Semantics(
-              identifier: 'retry_button',
-              child: FilledButton.icon(
-                key: const ValueKey('retry_button'),
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Повторить'),
+            MergeSemantics(
+              child: Semantics(
+                identifier: 'retry_button',
+                child: FilledButton.icon(
+                  key: const ValueKey('retry_button'),
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Повторить'),
+                ),
               ),
             ),
           ],

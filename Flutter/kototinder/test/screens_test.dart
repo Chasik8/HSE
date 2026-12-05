@@ -177,6 +177,7 @@ void main() {
       size: const Size(320, 568),
     );
     expect(breedOnCard(tester), 'Порода неизвестна');
+    expect(find.text('Ключ API не задан: породы недоступны.'), findsNothing);
     expect(tester.takeException(), isNull);
     await finish(tester);
   });

@@ -24,7 +24,7 @@ class Cat {
       aspectRatio: width is num && height is num && width > 0 && height > 0
           ? width / height
           : 1,
-      breed: first is Map<String, dynamic> ? Breed.fromJson(first) : null,
+      breed: first is Map<String, dynamic> ? _tryBreed(first) : null,
     );
   }
 
@@ -36,4 +36,13 @@ class Cat {
 
   /// Ширина к высоте, чтобы в деталях фото было без обрезки.
   final double aspectRatio;
+
+  /// Битая порода не повод терять кота: покажем его как "Порода неизвестна".
+  static Breed? _tryBreed(Map<String, dynamic> json) {
+    try {
+      return Breed.fromJson(json);
+    } on FormatException {
+      return null;
+    }
+  }
 }

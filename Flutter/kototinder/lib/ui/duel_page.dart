@@ -89,7 +89,7 @@ class _DuelPageState extends State<DuelPage> {
       final error = _duel.error;
       return error == null
           ? const LoadingView(text: 'Ищем соперников...')
-          : ErrorView(message: error.message, onRetry: _duel.retry);
+          : ErrorView(error: error, onRetry: _duel.retry);
     }
     final theme = Theme.of(context);
     return Padding(

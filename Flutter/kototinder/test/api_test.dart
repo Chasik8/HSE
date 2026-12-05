@@ -29,6 +29,21 @@ void main() {
     expect(cats.single.breed, isNull);
   });
 
+  test('битая порода не выкидывает кота, пустое имя не принимается', () async {
+    final server = ScriptedServer()
+      ..reply([
+        {
+          'id': 'a',
+          'url': 'https://example.com/a.jpg',
+          'breeds': [
+            {'id': 'x', 'name': ''},
+          ],
+        },
+      ]);
+    final cats = await server.api().fetchCats();
+    expect(cats.single.breed, isNull);
+  });
+
   test('битые элементы пропускаются, целые остаются', () async {
     final server = ScriptedServer()
       ..reply([

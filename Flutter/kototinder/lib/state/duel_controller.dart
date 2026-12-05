@@ -117,6 +117,17 @@ class DuelController extends ChangeNotifier {
   }
 
   void reset() {
+    // Пара на экране тоже начинает с нуля, иначе старый рейтинг вернётся в пул.
+    final pair = _pair;
+    if (pair != null) {
+      for (final cat in [pair.$1, pair.$2]) {
+        cat
+          ..rating = RatedCat.startRating
+          ..wins = 0
+          ..games = 0
+          ..matched = false;
+      }
+    }
     _pool.clear();
     _played = 0;
     _lastPair = const {};

@@ -14,8 +14,9 @@ class CatPhoto extends StatelessWidget {
       url,
       fit: fit,
       width: double.infinity,
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
+      // До первого кадра фото показываем непрозрачную заглушку, иначе просвечивает карточка под ней.
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) return child;
         return ColoredBox(
           color: colors.surfaceContainerHighest,
           child: const Center(child: CircularProgressIndicator()),

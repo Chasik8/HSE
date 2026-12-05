@@ -192,6 +192,24 @@ void main() {
       },
     );
 
+    test('сброс обнуляет и пул, и пару на экране', () async {
+      final server = ScriptedServer()
+        ..reply([for (var i = 0; i < 10; i++) catJson('z$i')]);
+      final store = MemoryStore();
+      final duel = DuelController(server.api(), store, random: Random(4));
+      await duel.ensureStarted();
+      duel.choose(duel.pair!.$1);
+      final (a, b) = duel.pair!;
+      a.rating = 1100;
+
+      duel.reset();
+      expect(duel.top, isEmpty);
+      expect(duel.played, 0);
+      expect(a.rating, 1000);
+      expect(b.games, 0);
+      expect(store.duel, '[]');
+    });
+
     test('ошибка сети не теряет рейтинг', () async {
       final server = ScriptedServer()
         ..reply([catJson('a'), catJson('b')])

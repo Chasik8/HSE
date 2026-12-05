@@ -26,6 +26,9 @@ class SwipeController extends ChangeNotifier {
   Cat? get current => _current;
   Cat? get next => _queue.isEmpty ? null : _queue.first;
   int get likes => _likes;
+
+  /// Без ключа API присылает котов без породы, экран об этом предупреждает.
+  bool get missingKey => _api.apiKey.isEmpty;
   CatApiException? get error => _current == null ? _error : null;
   bool get isLoading => _current == null && _fetching;
 

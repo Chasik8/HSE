@@ -22,7 +22,7 @@ class Breed {
   factory Breed.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final name = json['name'];
-    if (id is! String || name is! String) {
+    if (id is! String || name is! String || name.trim().isEmpty) {
       throw const FormatException('breed without id or name');
     }
     final weight = json['weight'];

@@ -114,10 +114,11 @@ class _SwipePageState extends State<SwipePage>
       final error = _cats.error;
       return error == null
           ? const LoadingView(text: 'Ищем котика...')
-          : ErrorView(message: error.message, onRetry: _cats.retry);
+          : ErrorView(error: error, onRetry: _cats.retry);
     }
     return Column(
       children: [
+        if (_cats.missingKey) const _KeyHint(),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -333,6 +334,39 @@ class _CatCard extends StatelessWidget {
   }
 }
 
+class _KeyHint extends StatelessWidget {
+  const _KeyHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.key_off_rounded,
+            color: theme.colorScheme.onErrorContainer,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Ключ API не задан: породы недоступны.',
+              style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Stamp extends StatelessWidget {
   const _Stamp({
     required this.text,
@@ -397,24 +431,26 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      identifier: id,
-      child: IconButton.filled(
-        key: ValueKey(id),
-        tooltip: tooltip,
-        onPressed: onPressed,
-        iconSize: 34,
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
-          foregroundColor: color,
-          disabledBackgroundColor: Colors.white,
-          disabledForegroundColor: color.withValues(alpha: 0.4),
-          fixedSize: const Size(72, 72),
-          elevation: 4,
-          shadowColor: const Color(0x55000000),
-          side: BorderSide(color: color.withValues(alpha: 0.35), width: 2),
+    return MergeSemantics(
+      child: Semantics(
+        identifier: id,
+        child: IconButton.filled(
+          key: ValueKey(id),
+          tooltip: tooltip,
+          onPressed: onPressed,
+          iconSize: 34,
+          style: IconButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: color,
+            disabledBackgroundColor: Colors.white,
+            disabledForegroundColor: color.withValues(alpha: 0.4),
+            fixedSize: const Size(72, 72),
+            elevation: 4,
+            shadowColor: const Color(0x55000000),
+            side: BorderSide(color: color.withValues(alpha: 0.35), width: 2),
+          ),
+          icon: Icon(icon),
         ),
-        icon: Icon(icon),
       ),
     );
   }
