@@ -92,7 +92,8 @@ def build(v, tmp):
     for i, (t, txt) in enumerate(items):
         a, b = cut[i], cut[i + 1] if i + 1 < len(items) else end
         say = spoken(txt); wav = narrate(say); delay = t - a
-        dur = max(b - a, delay + seconds(wav) + TAIL)
+        last = 1.5 if i + 1 == len(items) else 0.0  # ролик не обрывается сразу после фразы
+        dur = max(b - a, delay + seconds(wav) + TAIL + last)
         parts.append(tmp / f'{v}_{i + 1:02d}.mkv'); segment(src, a, b, wav, dur, parts[-1], delay)
         print(f'{v} {t:5.1f}s → {total + delay:5.1f}s  реплика {seconds(wav):3.1f}s, стоп-кадр {max(0, dur - (b - a)):3.1f}s  {say}')
         total += dur

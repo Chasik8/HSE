@@ -6,20 +6,29 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Экран в «телефоне» 360×740 с заданным масштабом шрифта.
-Future<void> pumpScreen(WidgetTester tester, Widget screen,
-    {double textScale = 1}) async {
+/// [supportsAnnounce]: true — как в вебе и на iOS, false — как на Android.
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen, {
+  double textScale = 1,
+  bool supportsAnnounce = true,
+}) async {
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-    theme: appTheme(), // та же тема, что в приложении (кнопки 48 px в вебе)
-    home: MediaQuery(
-      data: MediaQueryData(
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: appTheme(), // та же тема, что в приложении (кнопки 48 px в вебе)
+      home: MediaQuery(
+        data: MediaQueryData(
           size: const Size(360, 740),
-          textScaler: TextScaler.linear(textScale)),
-      child: screen,
+          textScaler: TextScaler.linear(textScale),
+          supportsAnnounce: supportsAnnounce,
+        ),
+        child: screen,
+      ),
     ),
-  ));
+  );
   await tester.pumpAndSettle();
 }
 
@@ -46,8 +55,9 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('кнопки читаются диктором как кнопки с названием',
-        (tester) async {
+    testWidgets('кнопки читаются диктором как кнопки с названием', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await pumpScreen(tester, const OrderAfter());
       expect(
@@ -69,19 +79,27 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('результат действий объявляется диктору словами', (tester) async {
+    testWidgets('результат действий объявляется диктору словами', (
+      tester,
+    ) async {
       final spoken = <String>[];
-      tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
-          SystemChannels.accessibility, (message) async {
-        final data = (message as Map?)?['data'];
-        if (data is Map && data['message'] != null) {
-          spoken.add('${data['message']}');
-        }
-        return null;
-      });
-      addTearDown(() => tester.binding.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(
-              SystemChannels.accessibility, null));
+      tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            final data = (message as Map?)?['data'];
+            if (data is Map && data['message'] != null) {
+              spoken.add('${data['message']}');
+            }
+            return null;
+          });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<Object?>(
+              SystemChannels.accessibility,
+              null,
+            ),
+      );
       await pumpScreen(tester, const OrderAfter());
       await tester.tap(find.byTooltip('Добавить порцию'));
       await tester.pump();
@@ -97,12 +115,46 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5)); // SnackBar
     });
 
-    testWidgets('при тексте 200 % всё помещается и доступно прокруткой',
-        (tester) async {
+    testWidgets('без объявлений (Android) итог читается через liveRegion', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final spoken = <Object?>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            if ((message as Map?)?['type'] == 'announce') spoken.add(message);
+            return null;
+          });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<Object?>(
+              SystemChannels.accessibility,
+              null,
+            ),
+      );
+      await pumpScreen(tester, const OrderAfter(), supportsAnnounce: false);
+      expect(
+        tester.getSemantics(find.text('Итого')),
+        isSemantics(isLiveRegion: true),
+      );
+      await tester.tap(find.byTooltip('Добавить порцию'));
+      await tester.pump();
+      expect(spoken, isEmpty);
+      handle.dispose();
+    });
+
+    testWidgets('при тексте 200 % всё помещается и доступно прокруткой', (
+      tester,
+    ) async {
       await pumpScreen(tester, const OrderAfter(), textScale: 2);
       expect(tester.takeException(), isNull);
-      await tester.scrollUntilVisible(find.text('Оформить заказ'), 100,
-          scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Оформить заказ'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Оформить заказ').hitTestable(), findsOneWidget);
     });
   });
@@ -137,7 +189,8 @@ void main() {
       // Собираем сообщения сами, чтобы они не засоряли вывод тестов.
       final overflows = <String>[];
       final previous = FlutterError.onError;
-      FlutterError.onError = (details) => overflows.add(details.exceptionAsString());
+      FlutterError.onError = (details) =>
+          overflows.add(details.exceptionAsString());
       await pumpScreen(tester, const OrderBefore(), textScale: 2);
       FlutterError.onError = previous;
       expect(overflows, isNotEmpty);

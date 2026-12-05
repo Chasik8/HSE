@@ -22,7 +22,8 @@ PYTHONPATH=$VIDEOGEN/src $VIDEOGEN/../.venv/bin/python tools/revoice_vosk.py $A1
 python3 tools/shots.py submission   # скриншоты при шрифте 16 и 32 px
 ```
 
-В настройках Orca (`orca-prefs/user-settings.conf`) выключено эхо клавиш (`enableKeyEcho: false`).
+Настройки Orca лежат в `tools/orca-prefs/user-settings.conf` (выключено эхо клавиш, `enableKeyEcho: false`);
+перед записью скопируйте их: `mkdir -p $A11Y_WORK/orca-prefs && cp tools/orca-prefs/user-settings.conf $A11Y_WORK/orca-prefs/`.
 
 Без VideoGenerator переозвучку можно повторить с любым TTS: в `revoice_vosk.py` достаточно заменить
 функцию `narrate(text)` — она должна вернуть путь к WAV с озвученной фразой.

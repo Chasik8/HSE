@@ -17,9 +17,15 @@ class _OrderAfterState extends State<OrderAfter> {
   bool done = false;
 
   /// Сообщает диктору о результате действия, которое не двигает фокус.
+  /// Где платформа не поддерживает объявления (Android их не рекомендует),
+  /// итог читает liveRegion у строки «Итого», а оформление — SnackBar.
   void _announce(String message) {
+    if (!MediaQuery.supportsAnnounceOf(context)) return;
     SemanticsService.sendAnnouncement(
-        View.of(context), message, Directionality.of(context));
+      View.of(context),
+      message,
+      Directionality.of(context),
+    );
   }
 
   void _setCount(int value) {
@@ -37,11 +43,13 @@ class _OrderAfterState extends State<OrderAfter> {
       return;
     }
     setState(() => done = true);
-    final message = 'Заказ оформлен: $productName, $count шт., '
+    final message =
+        'Заказ оформлен: $productName, $count шт., '
         '${rub(unitPrice * count)}';
     _announce(message);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -72,8 +80,11 @@ class _OrderAfterState extends State<OrderAfter> {
                           color: scheme.secondaryContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(Icons.local_cafe,
-                            size: 40, color: scheme.onSecondaryContainer),
+                        child: Icon(
+                          Icons.local_cafe,
+                          size: 40,
+                          color: scheme.onSecondaryContainer,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -84,23 +95,29 @@ class _OrderAfterState extends State<OrderAfter> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(productName, style: text.titleMedium),
-                            Text(productDetails,
-                                style: text.bodyMedium?.copyWith(
-                                    color: scheme.onSurfaceVariant)),
-                            Text('${rub(unitPrice)} за порцию',
-                                style: text.bodyMedium),
+                            Text(
+                              productDetails,
+                              style: text.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              '${rub(unitPrice)} за порцию',
+                              style: text.bodyMedium,
+                            ),
                           ],
                         ),
                       ),
                     ),
                     IconButton(
-                      // Переключатель: диктор скажет название и состояние.
-                      isSelected: favorite,
+                      // Состояние передаёт подпись: она говорит, что случится
+                      // при нажатии («Добавить…» или «Убрать…»).
                       tooltip: favorite
                           ? 'Убрать из избранного'
                           : 'Добавить в избранное',
-                      icon: const Icon(Icons.favorite_border),
-                      selectedIcon: const Icon(Icons.favorite),
+                      icon: Icon(
+                        favorite ? Icons.favorite : Icons.favorite_border,
+                      ),
                       color: scheme.error,
                       onPressed: () => setState(() => favorite = !favorite),
                     ),
@@ -141,20 +158,28 @@ class _OrderAfterState extends State<OrderAfter> {
             ),
             const SizedBox(height: 24),
             MergeSemantics(
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  Text('Итого', style: text.titleMedium),
-                  Text(rub(unitPrice * count),
-                      style: text.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                ],
+              child: Semantics(
+                // Без объявлений (Android) диктор сам прочитает новую сумму.
+                liveRegion: !MediaQuery.supportsAnnounceOf(context),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    Text('Итого', style: text.titleMedium),
+                    Text(
+                      rub(unitPrice * count),
+                      style: text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48)),
+                minimumSize: const Size.fromHeight(48),
+              ),
               onPressed: _submit,
               icon: Icon(done ? Icons.check : Icons.shopping_bag_outlined),
               label: Text(done ? 'Заказ оформлен' : 'Оформить заказ'),

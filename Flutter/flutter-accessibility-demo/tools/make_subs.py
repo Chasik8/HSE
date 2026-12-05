@@ -3,7 +3,12 @@ import os; S=os.environ.get('A11Y_WORK', os.path.expanduser('~/.cache/a11y-rec')
 # VOICE=vosk — внизу кадра пометка о переозвучке (tools/revoice_vosk.py); иначе голос — сам Orca
 VOICE=os.environ.get('VOICE','orca')
 def show(txt):
-    # как в журнале Orca, но с заглавной после точки и без переноса «заголовок / 2»
+    # слова как в журнале Orca; пунктуация расставлена одинаково для обеих версий,
+    # заглавная после точки, без переноса «заголовок / 2»
+    txt=re.sub(r'([^\s.,:]) (кнопка|неактивно|заголовок)\b', r'\1, \2', txt)
+    txt=re.sub(r'([^\s.,:]) (кнопка|неактивно|заголовок)\b', r'\1, \2', txt)
+    txt=re.sub(r'([^\s.]) (можно нажать)', r'\1. \2', txt)
+    txt=re.sub(r'\b(?!заголовок\b|итого\b)([а-яёА-ЯЁ]+) (\d)', r'\1, \2', txt)
     txt=re.sub(r'(^|[.!?] )(\w)', lambda m: m[1]+m[2].upper(), txt)
     return re.sub(r'(\w) (\d)', r'\1\\h\2', txt)
 KEYNAME={'Down':'↓  следующий элемент','b':'B  следующая кнопка','Return':'Enter  нажать'}
@@ -55,14 +60,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
     for i,(t,k) in enumerate(keys):
         end = keys[i+1][0] if i+1<len(keys) else dur
         E(t,end,'Key','{\\pos(480,275)}'+KEYNAME.get(k,k)+f'{{\\fs26\\c&H00A0A0A0&\\b0}}   нажатие {i+1} из {len(keys)}')
+    # нажатия, после которых диктор промолчал (Enter в версии «до»)
+    silent=[k for k,_ in keys if not any(k<=t<=k+1.5 for t,_ in speech)]
+    nextkey=lambda t: min([k for k,_ in keys if k>t+0.05]+[dur])
     for i,(t,txt) in enumerate(speech):
-        end = speech[i+1][0] if i+1<len(speech) else dur
+        end = min([speech[i+1][0] if i+1<len(speech) else dur]+[k for k in silent if k>t])
         E(t,end,'Speech','{\\pos(480,415)\\q0}«'+show(txt)+'»')
+    for k in silent:
+        E(k+0.3,nextkey(k),'Speech','{\\pos(480,415)\\c&H00808080&\\i1}— тишина —')
     if VOICE=='vosk':
         E(0,dur,'Label','{\\pos(480,835)\\fs24}Фразы и их моменты — из журнала Orca. Голос Orca (espeak)\\Nпереозвучен Vosk-TTS; на длинных фразах — стоп-кадр.')
     for idx,note in NOTES[v].items():
         t=keys[idx][0]+1.2 if idx<len(keys) else keys[-1][0]
-        E(t, min(t+4.5,dur) if idx<7 else dur,'Note','{\\pos(480,640)}'+note)
+        E(t, nextkey(keys[idx][0]),'Note','{\\pos(480,640)}'+note)  # гаснет со следующим нажатием
     open(f'{S}/subs_{v}.ass','w').write('\n'.join(out)+'\n')
     print(v, [(round(t,1),x) for t,x in speech])
 for v in ['before','after']:

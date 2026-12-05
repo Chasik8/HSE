@@ -1,6 +1,6 @@
 import json, os, shutil, sys
 from playwright.sync_api import sync_playwright
-import os; S=os.environ.get('A11Y_WORK', os.path.expanduser('~/.cache/a11y-rec')); OUT=sys.argv[1]
+S=os.environ.get('A11Y_WORK', os.path.expanduser('~/.cache/a11y-rec')); OUT=sys.argv[1]
 def run(fs, shots):
     d=f'{S}/profile-{fs}'; shutil.rmtree(d, ignore_errors=True); os.makedirs(d+'/Default')
     json.dump({"webkit":{"webprefs":{"default_font_size":fs}}}, open(d+'/Default/Preferences','w'))
