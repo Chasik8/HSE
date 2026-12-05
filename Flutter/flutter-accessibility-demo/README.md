@@ -2,10 +2,10 @@
 
 Доклад НИС Flutter, 5 декабря 2026. Часовских Никита.
 
-* Слайды: [submission/slides.pdf](submission/slides.pdf) (онлайн, с видео внутри: https://claude.ai/artifact/X3NPRYS9BJY1xiBD3oF1tj)
+* Слайды: [submission/slides.pdf](submission/slides.pdf), [submission/slides.pptx](submission/slides.pptx) (с видео и заметками докладчика; онлайн, с видео внутри: https://claude.ai/artifact/X3NPRYS9BJY1xiBD3oF1tj)
 * Текст выступления и ответы на вопросы: [SPEECH.md](SPEECH.md)
 * Видео «до и после» со звуком диктора: [submission/screen_reader_before_after.mp4](submission/screen_reader_before_after.mp4)
-  (голос переозвучен по журналу Orca; оригинал с голосом Orca — [screen_reader_before_after_orca.mp4](submission/screen_reader_before_after_orca.mp4))
+  (голос диктора переозвучен Vosk по журналу Orca, женский голос — комментарий; оригинал с голосом Orca — [screen_reader_before_after_orca.mp4](submission/screen_reader_before_after_orca.mp4))
 * Скриншот с увеличенным текстом: [submission/after_text200.png](submission/after_text200.png)
 * Все результаты: [submission/README.md](submission/README.md)
 
