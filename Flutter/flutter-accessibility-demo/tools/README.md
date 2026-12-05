@@ -19,7 +19,7 @@ tools/render.sh                 # субтитры из журнала Orca + с
 cp $A11Y_WORK/render_orca/screen_reader_before_after_orca.mp4 submission/
 # переозвучка голосом Vosk-TTS через VideoGenerator (narrate() из scripts/promo_short.py):
 # каждая фраза после своего нажатия, длинные фразы держат стоп-кадр;
-# комментарии (COMMENTS, женский голос) — на стоп-кадре с плашкой «Комментарий»
+# COMMENTS — необязательные комментарии другим голосом (сейчас выключены)
 export VIDEOGEN=~/windows/Projects/Python/VideoGenerator/core
 # сначала проверка всех фраз: ударения (videogen stress-qc) и обратное распознавание Vosk ASR
 PYTHONPATH=$VIDEOGEN/src $VIDEOGEN/../.venv/bin/python tools/voice_qc.py $A11Y_WORK $A11Y_WORK/render_vosk

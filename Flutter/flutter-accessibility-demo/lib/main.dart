@@ -5,14 +5,19 @@ import 'package:flutter/semantics.dart';
 import 'order_after.dart';
 import 'order_before.dart';
 
-/// Версия экрана выбирается параметром адреса: `?v=before` или `?v=after`.
+/// Версия экрана: в вебе — параметр адреса `?v=before` или `?v=after`,
+/// в APK — при сборке: `--dart-define=V=before` (см. README).
 /// По умолчанию открывается исправленный экран.
+const _builtVersion = String.fromEnvironment('V', defaultValue: 'after');
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // Во Flutter Web дерево доступности строится только по запросу.
   // Включаем его сразу, чтобы диктор видел экран без лишнего шага.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
-  final before = Uri.base.queryParameters['v'] == 'before';
+  final before = kIsWeb
+      ? Uri.base.queryParameters['v'] == 'before'
+      : _builtVersion == 'before';
   runApp(CoffeeApp(before: before));
 }
 

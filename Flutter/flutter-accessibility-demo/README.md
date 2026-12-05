@@ -5,14 +5,18 @@
 * Слайды: [submission/slides.pdf](submission/slides.pdf), [submission/slides.pptx](submission/slides.pptx) (с видео и заметками докладчика; онлайн, с видео внутри: https://claude.ai/artifact/X3NPRYS9BJY1xiBD3oF1tj)
 * Текст выступления и ответы на вопросы: [SPEECH.md](SPEECH.md)
 * Видео «до и после» со звуком диктора: [submission/screen_reader_before_after.mp4](submission/screen_reader_before_after.mp4)
-  (голос диктора переозвучен Vosk по журналу Orca, женский голос — комментарий; оригинал с голосом Orca — [screen_reader_before_after_orca.mp4](submission/screen_reader_before_after_orca.mp4))
+  (голос диктора переозвучен Vosk по журналу Orca; оригинал с голосом Orca — [screen_reader_before_after_orca.mp4](submission/screen_reader_before_after_orca.mp4))
 * Скриншот с увеличенным текстом: [submission/after_text200.png](submission/after_text200.png)
 * Все результаты: [submission/README.md](submission/README.md)
+* APK для Android, две версии ставятся рядом: [релиз a11y-demo-v1.0.0](https://github.com/Chasik8/HSE/releases/tag/a11y-demo-v1.0.0) —
+  `a11y-demo-before.apk` («Кофейня: до правки») и `a11y-demo-after.apk` («Кофейня: после правки»)
 
 Один экран, «Ваш заказ» в кофейне, в двух версиях:
 
 * `?v=before` — экран до правки, с типичными ошибками доступности;
 * `?v=after` (по умолчанию) — тот же экран после правки.
+
+На Android это два отдельных приложения (flavor `before` и `after`), версия задаётся при сборке.
 
 Код: `lib/order_before.dart` и `lib/order_after.dart`. Проверки: `test/accessibility_test.dart`.
 
@@ -25,7 +29,16 @@ flutter pub get
 flutter run -d chrome                # откроется исправленный экран
 # экран до правки: добавьте ?v=before к адресу в браузере
 flutter test                         # 11 проверок доступности
+
+# APK (нужна JDK 17): два приложения, ставятся рядом
+flutter build apk --release --flavor before --dart-define=V=before
+flutter build apk --release --flavor after  --dart-define=V=after
+# → build/app/outputs/flutter-apk/app-before-release.apk, app-after-release.apk
 ```
+
+На телефоне: Настройки → Спец. возможности → TalkBack, открыть «Кофейня: до правки» и
+«Кофейня: после правки» и пройти экран свайпами вправо. Крупный шрифт — Настройки → Экран →
+Размер текста.
 
 ## Проверка
 
