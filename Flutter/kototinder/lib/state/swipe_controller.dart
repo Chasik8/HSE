@@ -7,6 +7,9 @@ import '../models/cat.dart';
 import '../storage/app_store.dart';
 import 'min_loading.dart';
 
+/// Почему у котов нет пород: о ключе сообщаем прямо на главном экране.
+enum KeyProblem { missing, rejected }
+
 /// Текущий кот, очередь следующих и счётчик лайков.
 class SwipeController extends ChangeNotifier {
   SwipeController(this._api, this._store);
@@ -21,14 +24,19 @@ class SwipeController extends ChangeNotifier {
   Cat? _current;
   int _likes = 0;
   bool _fetching = false;
+  bool _breedsMissing = false;
   CatApiException? _error;
 
   Cat? get current => _current;
   Cat? get next => _queue.isEmpty ? null : _queue.first;
   int get likes => _likes;
 
-  /// Без ключа API присылает котов без породы, экран об этом предупреждает.
-  bool get missingKey => _api.apiKey.isEmpty;
+  /// Без ключа или с неверным ключом `has_breeds=1` всё равно отвечает 200, но без пород.
+  KeyProblem? get keyProblem {
+    if (_api.apiKey.isEmpty) return KeyProblem.missing;
+    return _breedsMissing ? KeyProblem.rejected : null;
+  }
+
   CatApiException? get error => _current == null ? _error : null;
 
   Future<void> start() async {
@@ -71,6 +79,7 @@ class SwipeController extends ChangeNotifier {
     final watch = Stopwatch()..start();
     try {
       final cats = await _api.fetchCats();
+      _breedsMissing = cats.every((cat) => cat.breed == null);
       // API иногда повторяет котов. Если новых нет, лучше повтор, чем пустой экран.
       final fresh = cats.where((cat) => _seen.add(cat.id)).toList();
       _queue.addAll(fresh.isEmpty && _queue.isEmpty ? cats : fresh);

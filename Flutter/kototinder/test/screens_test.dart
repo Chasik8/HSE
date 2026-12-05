@@ -184,7 +184,11 @@ void main() {
       size: const Size(320, 568),
     );
     expect(breedOnCard(tester), 'Порода неизвестна');
-    expect(find.text('Ключ API не задан: породы недоступны.'), findsNothing);
+    // Ключ задан, но порода не пришла: подсказка про ключ на главном экране.
+    expect(
+      find.text('Сервер не прислал породы: проверьте ключ API.'),
+      findsOneWidget,
+    );
     // В тестах сети нет: фото не грузится, видна заглушка с повтором.
     expect(find.text('Фото не загрузилось'), findsWidgets);
     await tester.tap(find.text('Загрузить снова').first);

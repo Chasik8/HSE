@@ -128,7 +128,7 @@ class _SwipePageState extends State<SwipePage>
     final landscape = isLandscape(context);
     return Column(
       children: [
-        if (_cats.missingKey) const _KeyHint(),
+        if (_cats.keyProblem case final problem?) _KeyHint(problem: problem),
         Expanded(
           child: Flex(
             direction: landscape ? Axis.horizontal : Axis.vertical,
@@ -358,7 +358,9 @@ class _CatCard extends StatelessWidget {
 }
 
 class _KeyHint extends StatelessWidget {
-  const _KeyHint();
+  const _KeyHint({required this.problem});
+
+  final KeyProblem problem;
 
   @override
   Widget build(BuildContext context) {
@@ -379,10 +381,11 @@ class _KeyHint extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              'Ключ API не задан: породы недоступны.',
-              style: TextStyle(color: theme.colorScheme.onErrorContainer),
-            ),
+            child: Text(switch (problem) {
+              KeyProblem.missing => 'Ключ API не задан: породы недоступны.',
+              KeyProblem.rejected =>
+                'Сервер не прислал породы: проверьте ключ API.',
+            }, style: TextStyle(color: theme.colorScheme.onErrorContainer)),
           ),
         ],
       ),

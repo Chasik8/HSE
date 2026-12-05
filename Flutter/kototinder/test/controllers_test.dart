@@ -45,6 +45,24 @@ void main() {
       expect(swipe.error?.type, CatApiError.network);
     });
 
+    test(
+      'котов без пород при заданном ключе считаем отказом в ключе',
+      () async {
+        final server = ScriptedServer()
+          ..reply([catJson('a'), catJson('b')])
+          ..reply([catJson('c', breed: 'C')]);
+        final swipe = SwipeController(server.api(), MemoryStore());
+        await swipe.start();
+        expect(swipe.keyProblem, KeyProblem.rejected);
+
+        swipe.like();
+        swipe.like();
+        await pumpEventQueue();
+        expect(swipe.current?.breed?.name, 'C');
+        expect(swipe.keyProblem, isNull);
+      },
+    );
+
     test('счётчик восстанавливается после перезапуска', () async {
       final server = ScriptedServer()..reply([catJson('a')]);
       final store = MemoryStore()..likes = 7;
