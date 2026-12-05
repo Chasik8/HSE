@@ -33,8 +33,8 @@ class BreedFacts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (breed.description != null) ...[
-          Text(breed.description!, style: theme.textTheme.bodyLarge),
+        if (breed.description case final description?) ...[
+          Text(description, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 16),
         ],
         if (traits != null && traits.isNotEmpty) ...[
@@ -57,20 +57,11 @@ class BreedFacts extends StatelessWidget {
           if (value != null) _Fact(label: label, value: value),
         for (final (label, level) in levels)
           if (level != null) _Level(label: label, level: level),
-        if (breed.history != null) ...[
+        if (breed.history case final history?) ...[
           const SizedBox(height: 8),
           Text('История', style: theme.textTheme.titleMedium),
           const SizedBox(height: 6),
-          Text(breed.history!, style: theme.textTheme.bodyMedium),
-        ],
-        if (breed.wikipediaUrl != null) ...[
-          const SizedBox(height: 12),
-          SelectableText(
-            breed.wikipediaUrl!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
-          ),
+          Text(history, style: theme.textTheme.bodyMedium),
         ],
       ],
     );

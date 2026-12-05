@@ -11,7 +11,6 @@ class Breed {
     this.lifeSpan,
     this.weightKg,
     this.heightCm,
-    this.wikipediaUrl,
     this.imageUrl,
     this.energy,
     this.affection,
@@ -40,7 +39,6 @@ class Breed {
       lifeSpan: _text(json['life_span']),
       weightKg: weight is Map ? _text(weight['metric']) : null,
       heightCm: height is Map ? _text(height['metric']) : null,
-      wikipediaUrl: _text(json['wikipedia_url']),
       imageUrl: image is Map ? _text(image['url']) : null,
       energy: _level(json['energy_level']),
       affection: _level(json['affection_level']),
@@ -60,7 +58,6 @@ class Breed {
   final String? lifeSpan;
   final String? weightKg;
   final String? heightCm;
-  final String? wikipediaUrl;
   final String? imageUrl;
 
   /// Оценки от 1 до 5 из документации API. Живой API их сейчас не присылает.

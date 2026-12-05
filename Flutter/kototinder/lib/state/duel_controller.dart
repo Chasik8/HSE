@@ -34,7 +34,6 @@ class DuelController extends ChangeNotifier {
   CatApiException? _error;
   RatedCat? _match;
   bool _started = false;
-  bool _disposed = false;
 
   (RatedCat, RatedCat)? get pair => _pair;
   int get played => _played;
@@ -112,7 +111,7 @@ class DuelController extends ChangeNotifier {
     _lastPair = {winner.id, loser.id};
     _pair = null;
     _save();
-    _notify();
+    notifyListeners();
     _nextPair();
   }
 
@@ -133,7 +132,7 @@ class DuelController extends ChangeNotifier {
     _lastPair = const {};
     _match = null;
     _save();
-    _notify();
+    notifyListeners();
   }
 
   Future<void> _nextPair() async {
@@ -147,7 +146,7 @@ class DuelController extends ChangeNotifier {
     if (_fresh.length < need) {
       _fetching = true;
       _error = null;
-      _notify();
+      notifyListeners();
       try {
         for (var attempt = 0; attempt < 3 && _fresh.length < need; attempt++) {
           final cats = await _api.fetchCats();
@@ -167,7 +166,7 @@ class DuelController extends ChangeNotifier {
         _fetching = false;
       }
       if (_fresh.length < need) {
-        _notify();
+        notifyListeners();
         return;
       }
     }
@@ -177,7 +176,7 @@ class DuelController extends ChangeNotifier {
     // Порядок случайный, чтобы вернувшийся кот не стоял всегда на одном месте.
     _pair = _random.nextBool() ? (first, second) : (second, first);
     _error = null;
-    _notify();
+    notifyListeners();
   }
 
   RatedCat? _pickReturning() {
@@ -224,15 +223,5 @@ class DuelController extends ChangeNotifier {
     _store.writeDuel(json).catchError((Object e) {
       debugPrint('Не удалось сохранить рейтинги дуэлей: $e');
     });
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
   }
 }

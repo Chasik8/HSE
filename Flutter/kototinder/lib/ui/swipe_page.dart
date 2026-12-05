@@ -322,9 +322,9 @@ class _CatCard extends StatelessWidget {
                       isCurrent
                           ? Semantics(identifier: 'cat_breed_name', child: name)
                           : name,
-                      if (breed?.origin != null)
+                      if (breed?.origin case final origin?)
                         Text(
-                          breed!.origin!,
+                          origin,
                           style: const TextStyle(color: Colors.white70),
                         ),
                     ],

@@ -21,7 +21,6 @@ class SwipeController extends ChangeNotifier {
   int _likes = 0;
   bool _fetching = false;
   CatApiException? _error;
-  bool _disposed = false;
 
   Cat? get current => _current;
   Cat? get next => _queue.isEmpty ? null : _queue.first;
@@ -60,7 +59,7 @@ class SwipeController extends ChangeNotifier {
 
   void _advance() {
     _current = _queue.isEmpty ? null : _queue.removeFirst();
-    _notify();
+    notifyListeners();
     if (_queue.length < _prefetchBelow) _fetch();
   }
 
@@ -68,7 +67,7 @@ class SwipeController extends ChangeNotifier {
     if (_fetching) return;
     _fetching = true;
     _error = null;
-    _notify();
+    notifyListeners();
     try {
       final cats = await _api.fetchCats();
       // API иногда повторяет котов. Если новых нет, лучше повтор, чем пустой экран.
@@ -84,16 +83,6 @@ class SwipeController extends ChangeNotifier {
       _current = _queue.removeFirst();
       _error = null;
     }
-    _notify();
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
+    notifyListeners();
   }
 }

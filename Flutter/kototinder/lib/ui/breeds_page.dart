@@ -53,7 +53,10 @@ class _BreedList extends StatelessWidget {
             child: ExcludeSemantics(child: Text(breed.name.characters.first)),
           ),
           title: Text(breed.name),
-          subtitle: breed.origin == null ? null : Text(breed.origin!),
+          subtitle: switch (breed.origin) {
+            final origin? => Text(origin),
+            null => null,
+          },
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(

@@ -12,7 +12,6 @@ class BreedsController extends ChangeNotifier {
   List<Breed> _breeds = const [];
   bool _loading = false;
   CatApiException? _error;
-  bool _disposed = false;
 
   List<Breed> get breeds => _breeds;
   bool get isLoading => _loading;
@@ -35,7 +34,7 @@ class BreedsController extends ChangeNotifier {
     if (_loading) return;
     _loading = true;
     _error = null;
-    _notify();
+    notifyListeners();
     try {
       _breeds = await _api.fetchBreeds();
     } on CatApiException catch (e) {
@@ -43,16 +42,6 @@ class BreedsController extends ChangeNotifier {
     } finally {
       _loading = false;
     }
-    _notify();
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
+    notifyListeners();
   }
 }
