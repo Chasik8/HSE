@@ -92,6 +92,9 @@ class _DuelPageState extends State<DuelPage> {
           : ErrorView(error: error, onRetry: _duel.retry);
     }
     final theme = Theme.of(context);
+    // В альбомной ориентации коты стоят рядом, а не друг над другом.
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
@@ -107,22 +110,29 @@ class _DuelPageState extends State<DuelPage> {
             ),
           ),
           const SizedBox(height: 12),
-          Expanded(child: _contender(pair.$1)),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: theme.colorScheme.primary,
-              child: Text(
-                'VS',
-                style: TextStyle(
-                  color: theme.colorScheme.onPrimary,
-                  fontWeight: FontWeight.w800,
+          Expanded(
+            child: Flex(
+              direction: landscape ? Axis.horizontal : Axis.vertical,
+              children: [
+                Expanded(child: _contender(pair.$1)),
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: theme.colorScheme.primary,
+                    child: Text(
+                      'VS',
+                      style: TextStyle(
+                        color: theme.colorScheme.onPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Expanded(child: _contender(pair.$2)),
+              ],
             ),
           ),
-          Expanded(child: _contender(pair.$2)),
         ],
       ),
     );

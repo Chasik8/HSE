@@ -121,39 +121,52 @@ class _SwipePageState extends State<SwipePage>
           ? const LoadingView(text: 'Ищем котика...')
           : ErrorView(error: error, onRetry: _cats.retry);
     }
+    // В альбомной ориентации кнопки стоят справа от карточки, иначе она сплющивается.
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     return Column(
       children: [
         if (_cats.missingKey) const _KeyHint(),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _width = constraints.maxWidth;
-                return _cards(current);
-              },
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Flex(
+            direction: landscape ? Axis.horizontal : Axis.vertical,
             children: [
-              _RoundButton(
-                id: 'dislike_button',
-                tooltip: 'Пропустить',
-                icon: Icons.close_rounded,
-                color: AppColors.nope,
-                onPressed: _busy ? null : () => _decide(like: false),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      _width = constraints.maxWidth;
+                      return _cards(current);
+                    },
+                  ),
+                ),
               ),
-              const SizedBox(width: 40),
-              _RoundButton(
-                id: 'like_button',
-                tooltip: 'Лайк',
-                icon: Icons.favorite_rounded,
-                color: AppColors.like,
-                onPressed: _busy ? null : () => _decide(like: true),
+              Padding(
+                padding: landscape
+                    ? const EdgeInsets.only(right: 24)
+                    : const EdgeInsets.only(top: 12, bottom: 20),
+                child: Flex(
+                  direction: landscape ? Axis.vertical : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _RoundButton(
+                      id: 'dislike_button',
+                      tooltip: 'Пропустить',
+                      icon: Icons.close_rounded,
+                      color: AppColors.nope,
+                      onPressed: _busy ? null : () => _decide(like: false),
+                    ),
+                    const SizedBox(width: 40, height: 24),
+                    _RoundButton(
+                      id: 'like_button',
+                      tooltip: 'Лайк',
+                      icon: Icons.favorite_rounded,
+                      color: AppColors.like,
+                      onPressed: _busy ? null : () => _decide(like: true),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

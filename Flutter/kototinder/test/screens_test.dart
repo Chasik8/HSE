@@ -194,4 +194,21 @@ void main() {
     expect(tester.takeException(), isNull);
     await finish(tester);
   });
+
+  testWidgets('альбомная ориентация: карточка не сплющивается', (tester) async {
+    await pumpApp(
+      tester,
+      ScriptedServer()..reply(cats),
+      size: const Size(800, 392),
+    );
+    final card = tester.getSize(find.byKey(const ValueKey('cat_card')));
+    expect(card.height, greaterThan(150));
+    expect(find.byKey(const ValueKey('like_button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('like_button')));
+    await settle(tester);
+    expect(counterText(tester), '1');
+    await finish(tester);
+  });
 }
