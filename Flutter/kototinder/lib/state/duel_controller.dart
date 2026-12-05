@@ -9,6 +9,7 @@ import '../models/cat.dart';
 import '../models/rated_cat.dart';
 import '../storage/app_store.dart';
 import 'elo.dart';
+import 'min_loading.dart';
 
 /// Режим "Дуэль": пары котов, рейтинг Эло и подбор кота.
 class DuelController extends ChangeNotifier {
@@ -146,6 +147,7 @@ class DuelController extends ChangeNotifier {
       _fetching = true;
       _error = null;
       notifyListeners();
+      final watch = Stopwatch()..start();
       try {
         for (var attempt = 0; attempt < 3 && _fresh.length < need; attempt++) {
           final cats = await _api.fetchCats();
@@ -157,9 +159,11 @@ class DuelController extends ChangeNotifier {
           );
         }
         if (_fresh.length < need) {
+          await keepLoadingAtLeast(watch);
           _error = const CatApiException(CatApiError.empty);
         }
       } on CatApiException catch (e) {
+        await keepLoadingAtLeast(watch);
         _error = e;
       } finally {
         _fetching = false;

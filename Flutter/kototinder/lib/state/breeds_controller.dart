@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/cat_api.dart';
 import '../models/breed.dart';
+import 'min_loading.dart';
 
 /// Каталог пород. Загружается один раз, после ошибки список не теряется.
 class BreedsController extends ChangeNotifier {
@@ -34,9 +35,11 @@ class BreedsController extends ChangeNotifier {
     _loading = true;
     _error = null;
     notifyListeners();
+    final watch = Stopwatch()..start();
     try {
       _breeds = await _api.fetchBreeds();
     } on CatApiException catch (e) {
+      await keepLoadingAtLeast(watch);
       _error = e;
     } finally {
       _loading = false;

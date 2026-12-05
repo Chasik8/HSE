@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../api/cat_api.dart';
 import '../models/cat.dart';
 import '../storage/app_store.dart';
+import 'min_loading.dart';
 
 /// Текущий кот, очередь следующих и счётчик лайков.
 class SwipeController extends ChangeNotifier {
@@ -67,6 +68,7 @@ class SwipeController extends ChangeNotifier {
     _fetching = true;
     _error = null;
     notifyListeners();
+    final watch = Stopwatch()..start();
     try {
       final cats = await _api.fetchCats();
       // API иногда повторяет котов. Если новых нет, лучше повтор, чем пустой экран.
@@ -74,6 +76,7 @@ class SwipeController extends ChangeNotifier {
       _queue.addAll(fresh.isEmpty && _queue.isEmpty ? cats : fresh);
     } on CatApiException catch (e) {
       // Ошибка фоновой подгрузки видна, только когда показывать уже нечего.
+      if (_current == null) await keepLoadingAtLeast(watch);
       _error = e;
     } finally {
       _fetching = false;

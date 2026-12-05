@@ -11,6 +11,10 @@ import 'package:kototinder/state/swipe_controller.dart';
 
 import 'fakes.dart';
 
+/// Ошибка показывается не раньше чем через 0,5 с после начала загрузки.
+Future<void> waitForErrorScreen() =>
+    Future<void>.delayed(const Duration(milliseconds: 600));
+
 void main() {
   group('SwipeController', () {
     test('лайк добавляет ровно один и показывает следующего', () async {
@@ -31,6 +35,16 @@ void main() {
       expect(swipe.current?.id, 'c2');
     });
 
+    test('без сети загрузка видна хотя бы полсекунды, потом ошибка', () async {
+      final server = ScriptedServer()..fail(const SocketException('offline'));
+      final swipe = SwipeController(server.api(), MemoryStore());
+      final started = swipe.start();
+      await pumpEventQueue();
+      expect(swipe.error, isNull, reason: 'ошибка не должна мелькнуть сразу');
+      await started;
+      expect(swipe.error?.type, CatApiError.network);
+    });
+
     test('счётчик восстанавливается после перезапуска', () async {
       final server = ScriptedServer()..reply([catJson('a')]);
       final store = MemoryStore()..likes = 7;
@@ -48,7 +62,7 @@ void main() {
       final swipe = SwipeController(server.api(), MemoryStore());
       await swipe.start();
       swipe.like();
-      await pumpEventQueue();
+      await waitForErrorScreen();
 
       // Очередь пуста, подгрузка не удалась: виден экран ошибки.
       expect(swipe.current, isNull);
@@ -73,7 +87,7 @@ void main() {
         ]);
       final breeds = BreedsController(server.api());
       breeds.ensureLoaded();
-      await pumpEventQueue();
+      await waitForErrorScreen();
       expect(breeds.error?.type, CatApiError.auth);
 
       breeds.ensureLoaded();
@@ -218,7 +232,7 @@ void main() {
       final duel = DuelController(server.api(), MemoryStore());
       await duel.ensureStarted();
       duel.choose(duel.pair!.$1);
-      await pumpEventQueue();
+      await waitForErrorScreen();
 
       expect(duel.pair, isNull);
       expect(duel.error?.type, CatApiError.network);
