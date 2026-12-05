@@ -184,6 +184,11 @@ void main() {
     );
     expect(breedOnCard(tester), 'Порода неизвестна');
     expect(find.text('Ключ API не задан: породы недоступны.'), findsNothing);
+    // В тестах сети нет: фото не грузится, видна заглушка с повтором.
+    expect(find.text('Фото не загрузилось'), findsWidgets);
+    await tester.tap(find.text('Загрузить снова').first);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
     expect(tester.takeException(), isNull);
     await finish(tester);
   });

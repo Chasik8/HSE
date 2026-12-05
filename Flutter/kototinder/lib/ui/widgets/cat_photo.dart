@@ -1,47 +1,80 @@
 import 'package:flutter/material.dart';
 
-/// Фото из сети с индикатором загрузки и заглушкой при ошибке.
-class CatPhoto extends StatelessWidget {
-  const CatPhoto({super.key, required this.url, this.fit = BoxFit.cover});
+/// Фото из сети целиком, без обрезки. Пустые поля закрывает размытая копия того же фото.
+/// До первого кадра непрозрачная заглушка, при ошибке кнопка повтора.
+class CatPhoto extends StatefulWidget {
+  const CatPhoto({super.key, required this.url});
 
   final String url;
-  final BoxFit fit;
+
+  @override
+  State<CatPhoto> createState() => _CatPhotoState();
+}
+
+class _CatPhotoState extends State<CatPhoto> {
+  /// Новый ключ заставляет Image загрузить фото заново.
+  int _attempt = 0;
+
+  void _retry() {
+    NetworkImage(widget.url).evict();
+    setState(() => _attempt++);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Image.network(
-      url,
-      fit: fit,
-      width: double.infinity,
-      // До первого кадра фото показываем непрозрачную заглушку, иначе просвечивает карточка под ней.
-      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-        if (wasSynchronouslyLoaded || frame != null) return child;
-        return ColoredBox(
-          color: colors.surfaceContainerHighest,
-          child: const Center(child: CircularProgressIndicator()),
-        );
-      },
-      errorBuilder: (context, error, stackTrace) => ColoredBox(
-        color: colors.surfaceContainerHighest,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.broken_image_outlined,
-                size: 48,
-                color: colors.outline,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Крошечная копия, растянутая на всю карточку, выглядит как размытый фон.
+        Image.network(
+          widget.url,
+          key: ValueKey('background $_attempt'),
+          fit: BoxFit.cover,
+          cacheWidth: 32,
+          filterQuality: FilterQuality.medium,
+          // Фон декоративный: ошибку показывает основное фото поверх.
+          errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+        ),
+        Image.network(
+          widget.url,
+          key: ValueKey(_attempt),
+          fit: BoxFit.contain,
+          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+            if (wasSynchronouslyLoaded || frame != null) return child;
+            return ColoredBox(
+              color: colors.surfaceContainerHighest,
+              child: const Center(child: CircularProgressIndicator()),
+            );
+          },
+          // Повтор отдельной кнопкой: тап по остальной карточке открывает детали.
+          errorBuilder: (context, error, stackTrace) => ColoredBox(
+            color: colors.surfaceContainerHighest,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.broken_image_outlined,
+                    size: 48,
+                    color: colors.outline,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Фото не загрузилось',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                  TextButton.icon(
+                    onPressed: _retry,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Загрузить снова'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Фото не загрузилось',
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
