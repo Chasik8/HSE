@@ -1,26 +1,27 @@
-"""Переозвучка роликов голосом Vosk-TTS вместо espeak.
+"""Переозвучка роликов голосом Vosk-TTS вместо espeak (подход promo_short.py из VideoGenerator).
 
 Реплики и моменты их начала берутся из журнала Orca (как в make_subs.py), текст
-переводится в произносимый вид (числа, ₽), синтезируется Vosk-TTS и ставится в то же
-время. Если реплика не успевает до следующей, она ускоряется (speech_rate модели до 1.4, затем atempo до 1.35×), а остаток
-обрывается с затуханием — так же, как диктор прерывает себя при следующем нажатии.
+переводится в произносимый вид (числа, ₽) и озвучивается через narrate() VideoGenerator
+(кеш TTS, clean_narration, словарь ударений). Ролик режется на куски по нажатиям клавиш, вызвавшим реплику;
+если реплика длиннее своего куска, последний кадр куска держится стоп-кадром, пока
+она не договорится. Ничего не обрезается и не ускоряется.
 
-Запуск интерпретатором, где установлен vosk-tts (pip install vosk-tts soundfile numpy):
-  python tools/revoice_vosk.py <папка с rec_*.start и rec_*.orca.log> submission
+Запуск интерпретатором VideoGenerator (VIDEOGEN=путь к VideoGenerator/core, по умолчанию соседний проект):
+  VideoGenerator/.venv/bin/python tools/revoice_vosk.py <папка с rec_*.start и rec_*.orca.log> <папка с исходными mp4> submission
 """
 import datetime as dt, re, subprocess, sys
 from pathlib import Path
-import numpy as np
 
-S, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-SR = 22050
-SPEAKER = 3  # vosk_ru_male_0
+import os, wave
+S, SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+VG = Path(os.environ.get('VIDEOGEN', Path.home() / 'windows/Projects/Python/VideoGenerator/core'))
+VOICE, TAIL, FPS = 'vosk_ru_male_0', 0.45, 25
 # что сказал Orca -> как это произносится
 SPOKEN = {
     'Ваш заказ заголовок 2 можно нажать.': 'Ваш заказ. Заголовок два. Можно нажать.',
     'Ваш заказ. можно нажать.': 'Ваш заказ. Можно нажать.',
     'Капучино 300 мл, овсяное молоко 320 ₽ за порцию.':
-        'Капучино, триста миллилитров, овсяное молоко, триста двадцать рублей.',
+        'Капучино, триста миллилитров, овсяное молоко, триста двадцать рублей за порцию.',
     'Убрать одну порцию кнопка неактивно. можно нажать.': 'Убрать одну порцию, кнопка, неактивно.',
     'Количество: 2, итого 640 ₽': 'Количество: два. Итого шестьсот сорок рублей.',
     'Заказ оформлен кнопка. Заказ оформлен: Капучино, 2 шт., 640 ₽':
@@ -48,51 +49,67 @@ def spoken(txt):
     s = re.sub(r'\s*,?\s*\bкнопка\b', ', кнопка', s).lstrip(', ')
     return s[0].upper() + s[1:]
 
-def tempo(a, f):
-    if f <= 1.0: return a
-    p = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-',
-                        '-af', f'atempo={f:.3f}', '-f', 'f32le', '-'], input=a.astype(np.float32).tobytes(),
-                       capture_output=True, check=True)
-    return np.frombuffer(p.stdout, np.float32)
+def run(cmd):
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stderr[-2000:])
+
+def narrate(text):
+    sys.path.insert(0, str(VG / 'src')); sys.path.insert(0, str(VG / 'scripts'))
+    from promo_short import narrate as vg_narrate
+    return vg_narrate(text, VOICE, 'ru')
+
+def seconds(p):
+    with wave.open(str(p)) as w: return w.getnframes() / w.getframerate()
+
+def segment(src, a, b, wav, dur, out, delay=0.0):
+    """Кусок [a, b) исходника; до dur — стоп-кадр; звук — wav через delay секунд (или тишина)."""
+    hold = max(0.0, dur - (b - a))
+    vf = f'trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={hold:.3f},fps={FPS}'
+    ain = ['-i', wav] if wav else ['-f', 'lavfi', '-i', 'anullsrc=r=22050:cl=mono']
+    ms = int(delay * 1000)
+    run(['ffmpeg', '-v', 'error', '-y', '-i', src, *ain, '-filter_complex',
+         f'[0:v]{vf}[v];[1:a]aresample=48000,adelay={ms}:all=1,aformat=channel_layouts=stereo,apad,atrim=0:{dur:.3f}[a]',
+         '-map', '[v]', '-map', '[a]', '-t', f'{dur:.3f}', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
+         '-pix_fmt', 'yuv420p', '-r', str(FPS), '-c:a', 'pcm_s16le', out])
+
+def build(v, tmp):
+    src = SRC / f'screen_reader_{v}.mp4'
+    end = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                                         '-of', 'csv=p=0', src]))
+    start = float((S / f'rec_{v}.start').read_text())
+    keys = [float(l.split()[0]) - start for l in open(S / f'rec_{v}.keys')]
+    items = speech(v)
+    # кусок реплики начинается с нажатия клавиши, которое её вызвало: стоп-кадр
+    # держит экран до следующего нажатия, а голос идёт с той же задержкой, что у Orca
+    cut = []
+    for t, _ in items:
+        k = [x for x in keys if t - 1.5 <= x <= t]
+        cut.append(max(k) - 0.04 if k else t)
+    parts = [tmp / f'{v}_00.mkv']
+    segment(src, 0, cut[0], None, cut[0], parts[0])
+    total = cut[0]
+    for i, (t, txt) in enumerate(items):
+        a, b = cut[i], cut[i + 1] if i + 1 < len(items) else end
+        say = spoken(txt); wav = narrate(say); delay = t - a
+        dur = max(b - a, delay + seconds(wav) + TAIL)
+        parts.append(tmp / f'{v}_{i + 1:02d}.mkv'); segment(src, a, b, wav, dur, parts[-1], delay)
+        print(f'{v} {t:5.1f}s → {total + delay:5.1f}s  реплика {seconds(wav):3.1f}s, стоп-кадр {max(0, dur - (b - a)):3.1f}s  {say}')
+        total += dur
+    return parts
 
 def main():
-    from vosk_tts import Model, Synth
-    synth = Synth(Model(model_name='vosk-model-tts-ru-0.9-multi'))
+    import tempfile
+    tmp = Path(tempfile.mkdtemp(prefix='revoice_'))
+    allparts = []
     for v in ['before', 'after']:
-        video = OUT / f'screen_reader_{v}.mp4'
-        dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
-                                             '-of', 'csv=p=0', video]))
-        track = np.zeros(int(dur * SR) + SR, np.float32)
-        items = speech(v)
-        for i, (t, txt) in enumerate(items):
-            say = spoken(txt)
-            room = (items[i + 1][0] if i + 1 < len(items) else dur) - t - 0.15
-            for rate in (1.0, 1.1, 1.2, 1.3, 1.4):  # сначала ускоряем саму модель
-                a = synth.synth_audio(say, speaker_id=SPEAKER, speech_rate=rate).astype(np.float32) / 32768
-                if len(a) / SR <= room: break
-            f = min(1.35, max(1.0, len(a) / SR / room))
-            a = tempo(a, f)
-            n = min(len(a), int(room * SR))
-            cut = n < len(a)
-            a = a[:n].copy()
-            if cut:
-                k = min(n, int(0.12 * SR)); a[-k:] *= np.linspace(1, 0, k)
-            p = int(t * SR); track[p:p + len(a)] += a
-            print(f'{v} {t:5.1f}s  {len(a)/SR:4.1f}s/{room:4.1f}s  rate {rate} x{f:.2f}{" ОБРЕЗАНО" if cut else ""}  {say}')
-        track = track[:int(dur * SR)]
-        track *= 0.9 / max(1e-6, np.abs(track).max())
-        wav = S / f'vosk_{v}.f32'
-        wav.write_bytes(track.astype(np.float32).tobytes())
-        tmp = OUT / f'screen_reader_{v}.vosk.mp4'
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', video, '-f', 'f32le', '-ar', str(SR), '-ac', '1',
-                        '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
-                        '-ar', '48000', '-ac', '2', '-af', 'loudnorm=I=-16:TP=-1.5', '-shortest', tmp], check=True)
-        tmp.replace(video)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', OUT / 'screen_reader_before.mp4',
-                    '-i', OUT / 'screen_reader_after.mp4', '-filter_complex',
-                    '[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]', '-map', '[v]', '-map', '[a]',
-                    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-                    '-c:a', 'aac', '-b:a', '160k', OUT / 'screen_reader_before_after.mp4'], check=True)
+        parts = build(v, tmp); allparts += parts
+        concat(parts, OUT / f'screen_reader_{v}.mp4', tmp / f'{v}.txt')
+    concat(allparts, OUT / 'screen_reader_before_after.mp4', tmp / 'all.txt')
+
+def concat(parts, out, lst):
+    lst.write_text(''.join(f"file '{p}'\n" for p in parts))
+    run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c:v', 'copy',
+         '-af', 'loudnorm=I=-16:TP=-1.5', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', out])
 
 if __name__ == '__main__':
     main()
