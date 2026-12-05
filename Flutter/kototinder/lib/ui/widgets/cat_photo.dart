@@ -50,7 +50,9 @@ class _CatPhotoState extends State<CatPhoto> {
           // Повтор отдельной кнопкой: тап по остальной карточке открывает детали.
           errorBuilder: (context, error, stackTrace) => ColoredBox(
             color: colors.surfaceContainerHighest,
-            child: Center(
+            // На низкой карточке (узкий экран, альбомная ориентация) заглушка ужимается.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
