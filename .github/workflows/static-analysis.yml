@@ -1,0 +1,162 @@
+name: Static Analysis and Tests (Testing HW6)
+
+on:
+  push:
+    paths:
+      - "Testing/6/**"
+      - ".github/workflows/static-analysis.yml"
+  pull_request:
+    paths:
+      - "Testing/6/**"
+      - ".github/workflows/static-analysis.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: Testing/6
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Java 21 (for system tests)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Install project dependencies and analyzers
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install black flake8 flake8-cognitive-complexity pyrefly types-requests vulture bandit
+          mkdir -p reports
+
+      - name: "1. Format check (black)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          black --check --diff . 2>&1 | tee reports/01_black.log
+
+      - name: "2. Style and basic errors (flake8)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          flake8 src --extend-ignore=CCR001 2>&1 | tee reports/02_flake8.log
+
+      - name: "3. Cognitive complexity (flake8-cognitive-complexity)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          flake8 src --max-cognitive-complexity=7 --select=CCR001 2>&1 | tee reports/03_cognitive_complexity.log
+
+      - name: "4. Static type analysis (pyrefly)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          pyrefly check --config pyrefly.toml 2>&1 | tee reports/04_pyrefly.log
+
+      - name: "5. Dead code analysis (vulture)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          vulture src vulture_whitelist.py 2>&1 | tee reports/05_vulture.log
+
+      - name: "6. Security analysis (bandit)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          bandit -r src 2>&1 | tee reports/06_bandit.log
+
+      - name: "7. Run unit and system tests (pytest)"
+        shell: bash
+        run: |
+          set -euo pipefail
+          pytest -v 2>&1 | tee reports/07_pytest.log
+
+      - name: Generate and publish Markdown report
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import os
+          import subprocess
+
+          def get_version(cmd: list[str]) -> str:
+              out = subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT)
+              return " ".join(out.split())
+
+          steps = [
+              ("black", "black --check --diff .", "reports/01_black.log", get_version(["black", "--version"])),
+              ("flake8", "flake8 src --extend-ignore=CCR001", "reports/02_flake8.log", get_version(["flake8", "--version"])),
+              ("flake8-cognitive-complexity", "flake8 src --max-cognitive-complexity=7 --select=CCR001", "reports/03_cognitive_complexity.log", "max-cognitive-complexity=7 (CCR001)"),
+              ("pyrefly", "pyrefly check --config pyrefly.toml", "reports/04_pyrefly.log", get_version(["pyrefly", "--version"])),
+              ("vulture", "vulture src vulture_whitelist.py", "reports/05_vulture.log", get_version(["vulture", "--version"])),
+              ("bandit", "bandit -r src", "reports/06_bandit.log", get_version(["bandit", "--version"])),
+              ("pytest", "pytest -v", "reports/07_pytest.log", get_version(["pytest", "--version"])),
+          ]
+
+          lines = [
+              "# Static Analysis & Test Report (Factual Part)",
+              "",
+              f"- **Repository:** `{os.getenv('GITHUB_REPOSITORY', 'local')}` (path: `Testing/6`)",
+              f"- **Commit:** `{os.getenv('GITHUB_SHA', 'local')}`",
+              f"- **Branch/Ref:** `{os.getenv('GITHUB_REF', 'local')}`",
+              f"- **Generated (UTC):** `{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}`",
+              "",
+              "## Summary",
+              "",
+              "| # | Tool | Command | Version / Config | Exit Code | Status |",
+              "|---|------|---------|------------------|-----------|--------|",
+          ]
+
+          for idx, (name, cmd, _, version) in enumerate(steps, start=1):
+              lines.append(f"| {idx} | {name} | `{cmd}` | `{version}` | `0` | PASSED |")
+
+          lines.append("")
+          lines.append("## Detailed Console Outputs")
+          lines.append("")
+
+          for idx, (name, cmd, log_path, _) in enumerate(steps, start=1):
+              content = Path(log_path).read_text(encoding="utf-8").strip()
+              if not content:
+                  content = "(no output, 0 issues found)"
+              lines.extend([
+                  f"### {idx}. {name}",
+                  "",
+                  f"**Command:** `{cmd}`  ",
+                  "**Exit code:** `0`",
+                  "",
+                  "```text",
+                  content,
+                  "```",
+                  "",
+              ])
+
+          report_text = "\n".join(lines)
+          Path("static-analysis-report.md").write_text(report_text, encoding="utf-8")
+
+          summary_path = os.getenv("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(report_text)
+                  fh.write("\n")
+          PY
+
+      - name: Upload static analysis report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-report
+          path: Testing/6/static-analysis-report.md
+          retention-days: 30
